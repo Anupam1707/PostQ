@@ -33,6 +33,8 @@ class BrokerTransport(Protocol):
 
     async def get_bundle(self, identity_id: str) -> bytes: ...
 
+    async def list_peers(self) -> tuple[str, ...]: ...
+
     async def close(self) -> None: ...
 
 
@@ -82,9 +84,11 @@ class WebSocketBrokerClient:
             self._socket = None
             raise
         if response.get("type") != "registered":
+            reason = response.get("code") if response.get("type") == "error" else None
             await self._socket.close()
             self._socket = None
-            raise BrokerError("broker rejected registration")
+            detail = f": {reason}" if isinstance(reason, str) else ""
+            raise BrokerError(f"broker rejected registration{detail}")
         self._reader_error = None
         self._reader_task = asyncio.create_task(self._reader_loop(), name="postq-broker-reader")
 
@@ -127,6 +131,26 @@ class WebSocketBrokerClient:
         except ValueError as exc:
             raise BrokerError("broker returned an invalid public bundle") from exc
 
+    async def list_peers(self) -> tuple[str, ...]:
+        """Return the identities currently online beside this client."""
+
+        request_id = uuid.uuid4().hex
+        response = await self._request(
+            {
+                "type": "directory_list",
+                "version": PROTOCOL_VERSION,
+                "request_id": request_id,
+            },
+            request_id,
+        )
+        peer_ids = response.get("peer_ids")
+        if response.get("status") != "ok" or not isinstance(peer_ids, list):
+            raise BrokerError("broker returned an invalid peer list")
+        try:
+            return tuple(validate_identity_id(peer_id) for peer_id in peer_ids)
+        except (TypeError, ValueError) as exc:
+            raise BrokerError("broker returned an invalid peer list") from exc
+
     async def _request(self, value: dict[str, object], request_id: str) -> dict[str, object]:
         if self._socket is None or self._reader_task is None:
             raise BrokerError("broker client is not connected")
@@ -154,7 +178,12 @@ class WebSocketBrokerClient:
                     except ValueError as exc:
                         self._reader_error = BrokerError("broker sent a malformed relay packet")
                         self._reader_error.__cause__ = exc
-                elif message_type in {"relay_ack", "directory_response", "error"}:
+                elif message_type in {
+                    "relay_ack",
+                    "directory_response",
+                    "directory_list_response",
+                    "error",
+                }:
                     request_id = value.get("request_id")
                     if isinstance(request_id, str):
                         pending = self._pending.get(request_id)

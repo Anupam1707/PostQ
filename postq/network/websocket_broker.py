@@ -26,6 +26,7 @@ from postq.models import b64decode, b64encode, json_loads, validate_identity_id
 from postq.network.protocol import RelayPacket, frame
 
 LOGGER = logging.getLogger(__name__)
+MAX_IDENTITIES = 2
 
 
 class WebSocketBroker:
@@ -105,8 +106,17 @@ class WebSocketBroker:
             if not bundle or len(bundle) > 16_384:
                 raise ValueError("invalid public bundle size")
             async with self._lock:
-                self._connections[identity_id].add(websocket)
-                self._public_bundles[identity_id] = bundle
+                identity_limit_reached = (
+                    identity_id not in self._public_bundles
+                    and len(self._public_bundles) >= MAX_IDENTITIES
+                )
+                if not identity_limit_reached:
+                    self._connections[identity_id].add(websocket)
+                    self._public_bundles[identity_id] = bundle
+            if identity_limit_reached:
+                await self._send_error(websocket, None, "two_user_limit_reached")
+                await websocket.close(code=1008, reason="this relay supports two users")
+                return
             await websocket.send(
                 frame(
                     {
@@ -153,6 +163,8 @@ class WebSocketBroker:
             await self._relay(websocket, identity_id, value)
         elif message_type == "directory_get":
             await self._directory_get(websocket, value)
+        elif message_type == "directory_list":
+            await self._directory_list(websocket, identity_id, value)
         else:
             await self._send_error(websocket, value.get("request_id"), "unsupported_frame")
 
@@ -207,6 +219,31 @@ class WebSocketBroker:
             response["status"] = "ok"
             response["bundle"] = b64encode(bundle)
         await websocket.send(frame(response))
+
+    async def _directory_list(
+        self,
+        websocket: ServerConnection,
+        identity_id: str,
+        value: dict[str, Any],
+    ) -> None:
+        request_id = self._request_id(value.get("request_id"))
+        async with self._lock:
+            peer_ids = sorted(
+                candidate_id
+                for candidate_id, connections in self._connections.items()
+                if candidate_id != identity_id and connections
+            )
+        await websocket.send(
+            frame(
+                {
+                    "type": "directory_list_response",
+                    "version": PROTOCOL_VERSION,
+                    "request_id": request_id,
+                    "status": "ok",
+                    "peer_ids": peer_ids,
+                }
+            )
+        )
 
     @staticmethod
     def _request_id(value: object) -> str:

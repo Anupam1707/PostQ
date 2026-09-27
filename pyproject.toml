@@ -23,6 +23,7 @@ dev = [
 ]
 
 [project.scripts]
+postq = "postq.cli:main"
 postq-server = "postq.cli:server_main"
 
 [tool.pytest.ini_options]

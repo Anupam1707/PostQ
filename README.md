@@ -37,6 +37,39 @@ python -m pip install -e '.[dev]'
 pytest
 ```
 
+## Realtime two-person terminal chat
+
+Install the package in editable mode with `python -m pip install -e .` (rerun
+this if the package was installed before adding the CLI), then open two
+terminals. The first terminal starts a local relay and joins as Alice; the
+second joins as Bob. The relay accepts at most two identities for its lifetime;
+restart it to use a different pair.
+
+Terminal 1:
+
+```bash
+postq chat --name Alice --host
+```
+
+Terminal 2:
+
+```bash
+postq chat --name Bob
+```
+
+Each person creates a local database passphrase on first run. The terminals
+show identity IDs and fingerprints; compare the peer fingerprint through a
+trusted channel and type `yes` before chatting. Messages arrive live. Type
+`/quit` to leave. Each name uses its own encrypted database under
+`~/.postq/`; use `--db` to choose another path.
+
+The default loopback relay uses `ws://` for this local development workflow.
+For two different machines, run the host with an appropriate bind address and
+`--insecure-dev`, then connect the other terminal with
+`--broker ws://<host-address>:8765 --insecure-dev`. Use the TLS-enabled
+`postq-server` and a `wss://` broker URI for any deployment beyond local
+development.
+
 For local development only:
 
 ```bash
