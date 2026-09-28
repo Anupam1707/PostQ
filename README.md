@@ -34,6 +34,7 @@ Every message also carries an Ed25519 signature over its canonical envelope. The
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[dev]'
+python -m pip install pqcrypto pytest-asyncio
 pytest
 ```
 
