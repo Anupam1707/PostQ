@@ -1,7 +1,7 @@
 """Minimal relay framing.
 
 The broker parses only routing metadata and base64 framing.  The payload field
-is an opaque byte string and is never deserialized as a PostQ envelope here.
+is an opaque byte string and is never deserialized as a Cyphra envelope here.
 """
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ import json
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from postq.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
-from postq.models import b64decode, b64encode, json_loads, validate_identity_id
+from cyphra.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
+from cyphra.models import b64decode, b64encode, json_loads, validate_identity_id
 
 
 @dataclass(frozen=True, slots=True)

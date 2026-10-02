@@ -12,18 +12,18 @@ import ssl
 import sys
 from pathlib import Path
 
-from postq.client import PostQClient
-from postq.constants import DEFAULT_BROKER_URL
-from postq.crypto.engine import CryptoEngine
-from postq.exceptions import BrokerError, ConfigurationError, PostQError
-from postq.network.client import BrokerTransport
-from postq.network.http_client import HttpBrokerClient
-from postq.network.websocket_broker import WebSocketBroker
-from postq.storage.database import DatabaseManager
+from cyphra.client import CyphraClient
+from cyphra.constants import DEFAULT_BROKER_URL
+from cyphra.crypto.engine import CryptoEngine
+from cyphra.exceptions import BrokerError, ConfigurationError, CyphraError
+from cyphra.network.client import BrokerTransport
+from cyphra.network.http_client import HttpBrokerClient
+from cyphra.network.websocket_broker import WebSocketBroker
+from cyphra.storage.database import DatabaseManager
 
 
 def server_main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Run the PostQ zero-knowledge relay")
+    parser = argparse.ArgumentParser(description="Run the Cyphra zero-knowledge relay")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--cert", help="PEM server certificate")
@@ -63,7 +63,7 @@ def server_main(argv: list[str] | None = None) -> None:
 def main(argv: list[str] | None = None) -> None:
     """Interactive two-user terminal chat entry point."""
 
-    parser = argparse.ArgumentParser(prog="postq", description="PostQ encrypted terminal chat")
+    parser = argparse.ArgumentParser(prog="cyphra", description="Cyphra encrypted terminal chat")
     subparsers = parser.add_subparsers(dest="command", required=True)
     chat_parser = subparsers.add_parser("chat", help="join a two-person realtime chat")
     chat_parser.add_argument("--name", required=True, help="local display name and default database name")
@@ -76,18 +76,18 @@ def main(argv: list[str] | None = None) -> None:
         print("\nChat ended.")
     except EOFError:
         print("\nChat ended.")
-    except (PostQError, OSError, ValueError) as exc:
-        print(f"postq: {exc}", file=sys.stderr)
+    except (CyphraError, OSError, ValueError) as exc:
+        print(f"cyphra: {exc}", file=sys.stderr)
 
 
 async def _chat(args: argparse.Namespace) -> None:
     name = args.name.strip() or "user"
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_") or "user"
-    database_path = args.db or (Path.home() / ".postq" / f"{safe_name}.db")
+    database_path = args.db or (Path.home() / ".cyphra" / f"{safe_name}.db")
     passphrase = _prompt_database_passphrase(database_path)
     database = DatabaseManager.from_passphrase(database_path, passphrase)
     relay: WebSocketBroker | None = None
-    client: PostQClient | None = None
+    client: CyphraClient | None = None
     receiver_task: asyncio.Task[None] | None = None
     try:
         engine = CryptoEngine()
@@ -96,11 +96,11 @@ async def _chat(args: argparse.Namespace) -> None:
         except ConfigurationError as exc:
             if str(exc) != "no matching local identity is stored":
                 raise
-            PostQClient.provision_identity(engine, database)
+            CyphraClient.provision_identity(engine, database)
             material = database.load_identity()
 
         transport = HttpBrokerClient(DEFAULT_BROKER_URL)
-        client = PostQClient(engine, database, transport)
+        client = CyphraClient(engine, database, transport)
         await client.connect()
         own_fingerprint = engine.identity_fingerprint(material.bundle)
         print(f"Connected as {name}")
@@ -131,7 +131,7 @@ async def _chat(args: argparse.Namespace) -> None:
         print(f"Chat with {peer_id[:12]} is ready. Type /quit to leave.")
         receiver_task = asyncio.create_task(
             _receive_chat_messages(client, peer_id),
-            name="postq-chat-receiver",
+            name="cyphra-chat-receiver",
         )
         while True:
             try:
@@ -145,7 +145,7 @@ async def _chat(args: argparse.Namespace) -> None:
             try:
                 await client.send_message(peer_id, line.encode("utf-8"), conversation_id=conversation_id)
                 print(f"you> {line}")
-            except (PostQError, ValueError) as exc:
+            except (CyphraError, ValueError) as exc:
                 print(f"Message not sent: {exc}")
     finally:
         if receiver_task is not None:
@@ -192,7 +192,7 @@ async def _select_peer(
         return selected
 
 
-async def _receive_chat_messages(client: PostQClient, peer_id: str) -> None:
+async def _receive_chat_messages(client: CyphraClient, peer_id: str) -> None:
     while True:
         try:
             received = await client.receive_message()
@@ -201,7 +201,7 @@ async def _receive_chat_messages(client: PostQClient, peer_id: str) -> None:
         except BrokerError as exc:
             print(f"\nRelay connection ended: {exc}")
             return
-        except PostQError as exc:
+        except CyphraError as exc:
             print(f"\nCould not accept a message: {exc}")
             continue
         message = received.plaintext.decode("utf-8", errors="replace")

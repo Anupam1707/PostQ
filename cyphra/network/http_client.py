@@ -1,4 +1,4 @@
-"""Fixed HTTPS transport for the deployed PostQ relay."""
+"""Fixed HTTPS transport for the deployed Cyphra relay."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ import urllib.request
 import uuid
 from urllib.parse import urlencode, urlparse
 
-from postq.exceptions import BrokerError, ConfigurationError, RecipientUnavailableError
-from postq.models import b64decode, b64encode, validate_identity_id
-from postq.network.protocol import RelayPacket
+from cyphra.exceptions import BrokerError, ConfigurationError, RecipientUnavailableError
+from cyphra.models import b64decode, b64encode, validate_identity_id
+from cyphra.network.protocol import RelayPacket
 
 
 class HttpBrokerClient:

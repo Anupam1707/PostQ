@@ -1,5 +1,5 @@
 """Client-side cryptographic execution matrix."""
 
-from postq.crypto.engine import CryptoEngine
+from cyphra.crypto.engine import CryptoEngine
 
 __all__ = ["CryptoEngine"]

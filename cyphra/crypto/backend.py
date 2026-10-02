@@ -9,7 +9,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Final
 
-from postq.exceptions import DependencyUnavailableError, InvalidKeyMaterial
+from cyphra.exceptions import DependencyUnavailableError, InvalidKeyMaterial
 
 MLKEM768_PUBLIC_KEY_SIZE: Final = 1184
 MLKEM768_PRIVATE_KEY_SIZE: Final = 2400

@@ -3,11 +3,26 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "postq"
-version = "0.1.0"
+name = "cyphra"
+version = "0.1.2"
 description = "Zero-knowledge hybrid E2EE messaging reference platform"
-readme = "README.md"
+readme = "PACKAGE_README.md"
 requires-python = ">=3.10"
+maintainers = [
+    { name = "Anupam1707" },
+    { name = "asmitbaldi" },
+]
+keywords = ["messaging", "end-to-end-encryption", "post-quantum", "ml-kem", "sqlcipher"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Communications :: Chat",
+    "Topic :: Security :: Cryptography",
+]
 dependencies = [
     "argon2-cffi>=23.1.0",
     "cryptography>=42.0.0",
@@ -18,13 +33,20 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "build>=1.2.0",
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
+    "twine>=5.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Anupam1707/PostQ"
+Repository = "https://github.com/Anupam1707/PostQ"
+Issues = "https://github.com/Anupam1707/PostQ/issues"
+
 [project.scripts]
-postq = "postq.cli:main"
-postq-server = "postq.cli:server_main"
+cyphra = "cyphra.cli:main"
+cyphra-server = "cyphra.cli:server_main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -33,4 +55,4 @@ asyncio_mode = "auto"
 pythonpath = ["."]
 
 [tool.setuptools.packages.find]
-include = ["postq*"]
+include = ["cyphra*"]

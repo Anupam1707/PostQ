@@ -12,18 +12,18 @@ from urllib.parse import urlparse
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
-from postq.constants import PROTOCOL_VERSION
-from postq.exceptions import (
+from cyphra.constants import PROTOCOL_VERSION
+from cyphra.exceptions import (
     BrokerError,
     ConfigurationError,
     RecipientUnavailableError,
 )
-from postq.models import b64decode, b64encode, json_loads, validate_identity_id
-from postq.network.protocol import RelayPacket, frame
+from cyphra.models import b64decode, b64encode, json_loads, validate_identity_id
+from cyphra.network.protocol import RelayPacket, frame
 
 
 class BrokerTransport(Protocol):
-    """Transport contract used by ``PostQClient`` and test doubles."""
+    """Transport contract used by ``CyphraClient`` and test doubles."""
 
     async def connect(self, identity_id: str, bundle: bytes) -> None: ...
 
@@ -90,7 +90,7 @@ class WebSocketBrokerClient:
             detail = f": {reason}" if isinstance(reason, str) else ""
             raise BrokerError(f"broker rejected registration{detail}")
         self._reader_error = None
-        self._reader_task = asyncio.create_task(self._reader_loop(), name="postq-broker-reader")
+        self._reader_task = asyncio.create_task(self._reader_loop(), name="cyphra-broker-reader")
 
     async def send(self, packet: RelayPacket) -> None:
         request_id = uuid.uuid4().hex

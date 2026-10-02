@@ -1,11 +1,11 @@
 """Domain-specific exceptions.  Callers can handle these without coupling to a backend."""
 
 
-class PostQError(Exception):
-    """Base class for all expected PostQ failures."""
+class CyphraError(Exception):
+    """Base class for all expected Cyphra failures."""
 
 
-class ConfigurationError(PostQError):
+class ConfigurationError(CyphraError):
     """The deployment is missing a required security configuration."""
 
 
@@ -13,7 +13,7 @@ class DependencyUnavailableError(ConfigurationError):
     """A mandatory cryptographic or encrypted-storage backend is unavailable."""
 
 
-class CryptoError(PostQError):
+class CryptoError(CyphraError):
     """An invalid key, malformed envelope, or cryptographic verification failure."""
 
 
@@ -41,7 +41,7 @@ class TrustRequiredError(CryptoError):
     """The caller must explicitly approve a contact's verified fingerprint."""
 
 
-class BrokerError(PostQError):
+class BrokerError(CyphraError):
     """A relay protocol or connection failure."""
 
 

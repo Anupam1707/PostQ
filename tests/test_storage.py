@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from postq.crypto.engine import CryptoEngine
-from postq.exceptions import ConfigurationError, ReplayDetectedError
-from postq.storage.database import DatabaseManager
+from cyphra.crypto.engine import CryptoEngine
+from cyphra.exceptions import ConfigurationError, ReplayDetectedError
+from cyphra.storage.database import DatabaseManager
 
 
 def test_sqlcipher_persists_ciphertext_only_and_reopens(tmp_path: Path) -> None:

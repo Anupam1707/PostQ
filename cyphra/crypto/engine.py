@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import (
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from postq.constants import (
+from cyphra.constants import (
     HYBRID_SUITE,
     KDF_SALT_BYTES,
     MAX_MESSAGE_BYTES,
@@ -37,24 +37,24 @@ from postq.constants import (
     NONCE_BYTES,
     PROTOCOL_VERSION,
 )
-from postq.crypto.backend import MLKEM768Backend, default_mlkem_backend
-from postq.exceptions import (
+from cyphra.crypto.backend import MLKEM768Backend, default_mlkem_backend
+from cyphra.exceptions import (
     EnvelopeError,
     InvalidKeyMaterial,
     MessageAuthenticationError,
     ReplayDetectedError,
     SignatureVerificationError,
 )
-from postq.models import (
+from cyphra.models import (
     EncryptedEnvelope,
     PreKeyBundle,
     PrivateIdentityMaterial,
     canonical_json,
 )
 
-_IDENTITY_DOMAIN = b"PostQ identity fingerprint v1\x00"
-_KEY_DOMAIN = b"PostQ pre-key identifier v1\x00"
-_KDF_DOMAIN = b"PostQ hybrid X25519 + ML-KEM-768 v1\x00"
+_IDENTITY_DOMAIN = b"Cyphra identity fingerprint v1\x00"
+_KEY_DOMAIN = b"Cyphra pre-key identifier v1\x00"
+_KDF_DOMAIN = b"Cyphra hybrid X25519 + ML-KEM-768 v1\x00"
 
 
 def _raw_public(key: X25519PublicKey | Ed25519PublicKey) -> bytes:

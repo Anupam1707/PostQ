@@ -14,8 +14,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from postq.constants import HYBRID_SUITE, MAX_MESSAGE_BYTES, PROTOCOL_VERSION
-from postq.exceptions import EnvelopeError, InvalidKeyMaterial
+from cyphra.constants import HYBRID_SUITE, MAX_MESSAGE_BYTES, PROTOCOL_VERSION
+from cyphra.exceptions import EnvelopeError, InvalidKeyMaterial
 
 _IDENTIFIER_RE = re.compile(r"^[0-9a-f]{64}$")
 _KEY_ID_RE = re.compile(r"^[0-9a-f]{32}$")

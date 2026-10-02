@@ -10,17 +10,17 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 
-from postq.crypto.engine import CryptoEngine
-from postq.exceptions import (
+from cyphra.crypto.engine import CryptoEngine
+from cyphra.exceptions import (
     EnvelopeError,
     ReplayDetectedError,
     SignatureVerificationError,
     TrustRequiredError,
 )
-from postq.models import EncryptedEnvelope, PreKeyBundle
-from postq.network.client import BrokerTransport
-from postq.network.protocol import RelayPacket
-from postq.storage.database import DatabaseManager
+from cyphra.models import EncryptedEnvelope, PreKeyBundle
+from cyphra.network.client import BrokerTransport
+from cyphra.network.protocol import RelayPacket
+from cyphra.storage.database import DatabaseManager
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +31,7 @@ class ReceivedMessage:
     plaintext: bytes
 
 
-class PostQClient:
+class CyphraClient:
     """Compose crypto, storage, and transport without leaking plaintext."""
 
     def __init__(

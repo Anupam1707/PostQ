@@ -2,9 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from postq.crypto.engine import CryptoEngine
-from postq.exceptions import MessageAuthenticationError, SignatureVerificationError
-from postq.models import EncryptedEnvelope
+from cyphra.crypto.engine import CryptoEngine
+from cyphra.exceptions import MessageAuthenticationError, SignatureVerificationError
+from cyphra.models import EncryptedEnvelope
 
 
 def test_mlkem_hybrid_round_trip_and_canonical_wire_encoding() -> None:
@@ -19,7 +19,7 @@ def test_mlkem_hybrid_round_trip_and_canonical_wire_encoding() -> None:
         conversation_id="conversation-1",
     )
 
-    assert envelope.suite == "POSTQ-HYBRID-X25519-MLKEM-768-AES-256-GCM"
+    assert envelope.suite == "CYPHRA-HYBRID-X25519-MLKEM-768-AES-256-GCM"
     assert len(envelope.ephemeral_x25519_public_key) == 32
     assert len(envelope.mlkem_ciphertext) == 1088
     assert engine.decrypt_message(envelope=envelope, recipient=recipient, expected_sender=sender.bundle) == (

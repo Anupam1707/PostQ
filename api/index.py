@@ -1,4 +1,4 @@
-"""Vercel HTTP relay for opaque PostQ packets."""
+"""Vercel HTTP relay for opaque Cyphra packets."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from collections import defaultdict
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from postq.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
-from postq.models import b64decode, b64encode, validate_identity_id
-from postq.network.protocol import RelayPacket
+from cyphra.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
+from cyphra.models import b64decode, b64encode, validate_identity_id
+from cyphra.network.protocol import RelayPacket
 
 _LOCK = threading.Lock()
 _BUNDLES: dict[str, str] = {}
@@ -84,7 +84,7 @@ class handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         try:
             if parsed.path == "/":
-                _response(self, 200, {"service": "postq-relay", "status": "ok", "version": PROTOCOL_VERSION})
+                _response(self, 200, {"service": "cyphra-relay", "status": "ok", "version": PROTOCOL_VERSION})
                 return
             values = parse_qs(parsed.query)
             identity_id = _identity(values.get("identity_id", [None])[0])

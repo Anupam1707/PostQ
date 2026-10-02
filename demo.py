@@ -1,9 +1,9 @@
 import asyncio
 
-from postq.client import PostQClient
-from postq.crypto.engine import CryptoEngine
-from postq.network.client import WebSocketBrokerClient
-from postq.storage.database import DatabaseManager
+from cyphra.client import CyphraClient
+from cyphra.crypto.engine import CryptoEngine
+from cyphra.network.client import WebSocketBrokerClient
+from cyphra.storage.database import DatabaseManager
 
 
 async def main():
@@ -27,12 +27,12 @@ async def main():
         allow_insecure=True,
     )
 
-    alice = PostQClient(engine, alice_db, alice_transport)
-    bob = PostQClient(engine, bob_db, bob_transport)
+    alice = CyphraClient(engine, alice_db, alice_transport)
+    bob = CyphraClient(engine, bob_db, bob_transport)
 
     try:
-        PostQClient.provision_identity(engine, alice_db)
-        PostQClient.provision_identity(engine, bob_db)
+        CyphraClient.provision_identity(engine, alice_db)
+        CyphraClient.provision_identity(engine, bob_db)
 
         alice_identity = alice_db.load_identity()
         bob_identity = bob_db.load_identity()

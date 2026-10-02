@@ -20,10 +20,10 @@ from typing import Any
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from postq.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
-from postq.exceptions import BrokerError, ConfigurationError
-from postq.models import b64decode, b64encode, json_loads, validate_identity_id
-from postq.network.protocol import RelayPacket, frame
+from cyphra.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
+from cyphra.exceptions import BrokerError, ConfigurationError
+from cyphra.models import b64decode, b64encode, json_loads, validate_identity_id
+from cyphra.network.protocol import RelayPacket, frame
 
 LOGGER = logging.getLogger(__name__)
 MAX_IDENTITIES = 2

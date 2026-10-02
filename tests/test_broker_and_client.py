@@ -2,13 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from postq.client import PostQClient
-from postq.crypto.engine import CryptoEngine
-from postq.exceptions import RecipientUnavailableError
-from postq.network.client import WebSocketBrokerClient
-from postq.network.protocol import RelayPacket
-from postq.network.websocket_broker import WebSocketBroker
-from postq.storage.database import DatabaseManager
+from cyphra.client import CyphraClient
+from cyphra.crypto.engine import CryptoEngine
+from cyphra.exceptions import RecipientUnavailableError
+from cyphra.network.client import WebSocketBrokerClient
+from cyphra.network.protocol import RelayPacket
+from cyphra.network.websocket_broker import WebSocketBroker
+from cyphra.storage.database import DatabaseManager
 
 
 @pytest.mark.asyncio
@@ -59,10 +59,10 @@ async def test_end_to_end_client_path_keeps_plaintext_out_of_relay_and_database(
         bob_transport = WebSocketBrokerClient(
             f"ws://127.0.0.1:{broker.bound_port}", allow_insecure=True
         )
-        alice = PostQClient(engine, alice_db, alice_transport)
-        bob = PostQClient(engine, bob_db, bob_transport)
-        PostQClient.provision_identity(engine, alice_db)
-        PostQClient.provision_identity(engine, bob_db)
+        alice = CyphraClient(engine, alice_db, alice_transport)
+        bob = CyphraClient(engine, bob_db, bob_transport)
+        CyphraClient.provision_identity(engine, alice_db)
+        CyphraClient.provision_identity(engine, bob_db)
         alice_material = alice_db.load_identity()
         bob_material = bob_db.load_identity()
         await alice.connect()

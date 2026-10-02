@@ -17,13 +17,13 @@ from typing import Any
 
 from argon2.low_level import Type, hash_secret_raw
 
-from postq.exceptions import (
+from cyphra.exceptions import (
     ConfigurationError,
     DependencyUnavailableError,
     InvalidKeyMaterial,
     ReplayDetectedError,
 )
-from postq.models import (
+from cyphra.models import (
     EncryptedEnvelope,
     PreKeyBundle,
     PrivateIdentityMaterial,
