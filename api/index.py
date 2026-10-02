@@ -83,7 +83,7 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         try:
-            if parsed.path in {"/", "/api/health.py"}:
+            if parsed.path in {"/", "/api", "/api/health", "/api/health.py"}:
                 _response(self, 200, {"service": "cyphra-relay", "status": "ok", "version": PROTOCOL_VERSION})
                 return
             values = parse_qs(parsed.query)
@@ -107,11 +107,12 @@ class handler(BaseHTTPRequestHandler):
             _response(self, 400, {"error": "invalid_request"})
 
     def do_POST(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
         try:
             value = _body(self)
-            if self.path in {"/api/register", "/api/register.py"}:
+            if parsed.path in {"/api/register", "/api/register.py"}:
                 result = _register(value)
-            elif self.path in {"/api/relay", "/api/relay.py"}:
+            elif parsed.path in {"/api/relay", "/api/relay.py"}:
                 result = _relay(value)
             else:
                 _response(self, 404, {"error": "not_found"})
