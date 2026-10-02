@@ -4,6 +4,8 @@ PostQ is a Python reference implementation of a zero-knowledge, end-to-end encry
 
 `X25519 ephemeral DH || ML-KEM-768 encapsulation -> HKDF-SHA384 -> AES-256-GCM`
 
+The object-oriented design artifacts are collected in [docs/README.md](docs/README.md).
+
 Every message also carries an Ed25519 signature over its canonical envelope. The broker can route messages and publish public key bundles, but it never receives plaintext, private keys, an AEAD key, or a persistent message queue.
 
 ## Architecture
@@ -42,14 +44,13 @@ pytest
 
 Install the package in editable mode with `python -m pip install -e .` (rerun
 this if the package was installed before adding the CLI), then open two
-terminals. The first terminal starts a local relay and joins as Alice; the
-second joins as Bob. The relay accepts at most two identities for its lifetime;
-restart it to use a different pair.
+terminals. Each terminal starts the local client UI with its own name. The first
+screen lists active people; choose a numbered person to begin a conversation.
 
 Terminal 1:
 
 ```bash
-postq chat --name Alice --host
+postq chat --name Alice
 ```
 
 Terminal 2:
@@ -58,17 +59,18 @@ Terminal 2:
 postq chat --name Bob
 ```
 
-Each person creates a local database passphrase on first run. The terminals
-show identity IDs and fingerprints; compare the peer fingerprint through a
-trusted channel and type `yes` before chatting. Messages arrive live. Type
-`/quit` to leave. Each name uses its own encrypted database under
-`~/.postq/`; use `--db` to choose another path.
+Each person creates a local database passphrase on first run. The terminal UI
+shows connected identity IDs and accepts `r` to refresh or `q` to quit. After
+selecting a person, compare the displayed fingerprint through a trusted channel
+and type `yes` before chatting. Messages arrive live. Type `/quit` to leave.
+Each name uses its own encrypted database under `~/.postq/`; use `--db` to
+choose another path.
 
-The default loopback relay uses `ws://` for this local development workflow.
-For two different machines, run the host with an appropriate bind address and
-`--insecure-dev`, then connect the other terminal with
-`--broker ws://<host-address>:8765 --insecure-dev`. Use the TLS-enabled
-`postq-server` and a `wss://` broker URI for any deployment beyond local
+For local WebSocket development, start the first terminal with `--host` and
+the second with `--broker ws://127.0.0.1:8765 --insecure-dev`. For two different
+machines, run the host with an appropriate bind address and `--insecure-dev`,
+then connect the other terminal with `--broker ws://<host-address>:8765
+--insecure-dev`. Use the fixed HTTPS relay for deployment beyond local
 development.
 
 For local development only:
@@ -76,6 +78,41 @@ For local development only:
 ```bash
 postq-server --insecure-dev --host 127.0.0.1 --port 8765
 ```
+
+## Deploy the relay to Vercel
+
+The repository includes a Vercel HTTP relay in `api/index.py`. It uses Upstash
+Redis for the public-key directory and encrypted message queues because Vercel
+functions are stateless. Configure these Vercel environment variables:
+
+```text
+UPSTASH_REDIS_REST_URL=https://your-database.upstash.io
+UPSTASH_REDIS_REST_TOKEN=your-token
+```
+
+Deploy with the Vercel CLI from the repository root:
+
+```bash
+npx vercel
+npx vercel --prod
+```
+
+Then set `DEFAULT_BROKER_URL` in `postq/constants.py` to the fixed Vercel
+hostname. The CLI selects the HTTP transport automatically and does not require
+the URL at runtime:
+
+```bash
+postq chat --name Alice
+postq chat --name Bob
+```
+
+The `--broker` option remains available for local development and testing.
+
+The Vercel relay queues encrypted envelopes for later polling. It can see
+identity IDs, public bundles, message timing, and ciphertext sizes, but it
+does not receive plaintext, private keys, or decryption keys. Use a separate
+Upstash database per environment and protect the Vercel project and Redis
+credentials as production infrastructure.
 
 Production deployments must use TLS 1.3:
 
