@@ -109,6 +109,13 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         try:
+            if parsed.path == "/":
+                _json_response(
+                    self,
+                    200,
+                    {"service": "postq-relay", "status": "ok", "version": PROTOCOL_VERSION},
+                )
+                return
             if parsed.path == "/api/poll":
                 values = parse_qs(parsed.query)
                 response = _poll(_identity(values.get("identity_id", [None])[0]))

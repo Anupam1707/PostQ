@@ -97,9 +97,8 @@ npx vercel
 npx vercel --prod
 ```
 
-Then set `DEFAULT_BROKER_URL` in `postq/constants.py` to the fixed Vercel
-hostname. The CLI selects the HTTP transport automatically and does not require
-the URL at runtime:
+The deployed relay is `https://post-q.vercel.app`. The CLI uses this fixed
+HTTPS URL automatically and does not require the URL at runtime:
 
 ```bash
 postq chat --name Alice
