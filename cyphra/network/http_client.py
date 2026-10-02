@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import ssl
 import urllib.error
 import urllib.request
 import uuid
@@ -24,6 +25,15 @@ class HttpBrokerClient:
         self.base_url = base_url.rstrip("/")
         self._timeout = request_timeout_seconds
         self._identity_id: str | None = None
+        self._ssl_context = self._create_ssl_context()
+
+    @staticmethod
+    def _create_ssl_context() -> ssl.SSLContext:
+        try:
+            import certifi
+            return ssl.create_default_context(cafile=certifi.where())
+        except Exception:
+            return ssl.create_default_context()
 
     async def connect(self, identity_id: str, bundle: bytes) -> None:
         self._identity_id = validate_identity_id(identity_id)
@@ -115,5 +125,7 @@ class HttpBrokerClient:
         return response
 
     def _read_response(self, request: urllib.request.Request) -> bytes:
-        with urllib.request.urlopen(request, timeout=self._timeout) as response:
+        with urllib.request.urlopen(
+            request, timeout=self._timeout, context=self._ssl_context
+        ) as response:
             return response.read()
