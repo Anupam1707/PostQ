@@ -83,18 +83,18 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         try:
-            if parsed.path == "/":
+            if parsed.path in {"/", "/api/health.py"}:
                 _response(self, 200, {"service": "cyphra-relay", "status": "ok", "version": PROTOCOL_VERSION})
                 return
             values = parse_qs(parsed.query)
             identity_id = _identity(values.get("identity_id", [None])[0])
-            if parsed.path == "/api/poll":
+            if parsed.path in {"/api/poll", "/api/poll.py"}:
                 result = _poll(identity_id)
-            elif parsed.path == "/api/directory":
+            elif parsed.path in {"/api/directory", "/api/directory.py"}:
                 with _LOCK:
                     bundle = _BUNDLES.get(identity_id)
                 result = {"status": "ok", "identity_id": identity_id, "bundle": bundle} if bundle else {"status": "not_found", "identity_id": identity_id}
-            elif parsed.path == "/api/peers":
+            elif parsed.path in {"/api/peers", "/api/peers.py"}:
                 now = time.time()
                 with _LOCK:
                     _PRESENCE[identity_id] = now
@@ -109,9 +109,9 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         try:
             value = _body(self)
-            if self.path == "/api/register":
+            if self.path in {"/api/register", "/api/register.py"}:
                 result = _register(value)
-            elif self.path == "/api/relay":
+            elif self.path in {"/api/relay", "/api/relay.py"}:
                 result = _relay(value)
             else:
                 _response(self, 404, {"error": "not_found"})
