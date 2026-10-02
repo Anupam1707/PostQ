@@ -11,13 +11,12 @@ import re
 import ssl
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
 
 from postq.client import PostQClient
 from postq.constants import DEFAULT_BROKER_URL
 from postq.crypto.engine import CryptoEngine
 from postq.exceptions import BrokerError, ConfigurationError, PostQError
-from postq.network.client import BrokerTransport, WebSocketBrokerClient
+from postq.network.client import BrokerTransport
 from postq.network.http_client import HttpBrokerClient
 from postq.network.websocket_broker import WebSocketBroker
 from postq.storage.database import DatabaseManager
@@ -69,26 +68,6 @@ def main(argv: list[str] | None = None) -> None:
     chat_parser = subparsers.add_parser("chat", help="join a two-person realtime chat")
     chat_parser.add_argument("--name", required=True, help="local display name and default database name")
     chat_parser.add_argument("--db", type=Path, help="encrypted identity database path")
-    chat_parser.add_argument(
-        "--broker",
-        help=f"relay URI (default: {DEFAULT_BROKER_URL})",
-    )
-    chat_parser.add_argument(
-        "--host",
-        action="store_true",
-        help="start the local two-user relay in this terminal",
-    )
-    chat_parser.add_argument(
-        "--listen-host",
-        default="127.0.0.1",
-        help="relay bind address when using --host (default: loopback only)",
-    )
-    chat_parser.add_argument("--port", type=int, default=8765)
-    chat_parser.add_argument(
-        "--insecure-dev",
-        action="store_true",
-        help="allow unencrypted ws:// connections beyond localhost; development only",
-    )
     args = parser.parse_args(argv)
 
     try:
@@ -105,17 +84,6 @@ async def _chat(args: argparse.Namespace) -> None:
     name = args.name.strip() or "user"
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_") or "user"
     database_path = args.db or (Path.home() / ".postq" / f"{safe_name}.db")
-    broker_uri = args.broker or DEFAULT_BROKER_URL
-    parsed_uri = urlparse(broker_uri)
-    local_ws = parsed_uri.scheme == "ws" and _is_loopback_host(parsed_uri.hostname)
-    allow_insecure = args.insecure_dev or local_ws
-    if args.host and args.broker:
-        raise ConfigurationError("--broker cannot be combined with --host; use --port for the local relay")
-    if args.host and not _is_loopback_host(args.listen_host) and not args.insecure_dev:
-        raise ConfigurationError("binding the relay beyond localhost requires --insecure-dev")
-    if parsed_uri.scheme == "ws" and not allow_insecure:
-        raise ConfigurationError("ws:// is disabled for non-local relays; use wss:// or --insecure-dev")
-
     passphrase = _prompt_database_passphrase(database_path)
     database = DatabaseManager.from_passphrase(database_path, passphrase)
     relay: WebSocketBroker | None = None
@@ -131,20 +99,7 @@ async def _chat(args: argparse.Namespace) -> None:
             PostQClient.provision_identity(engine, database)
             material = database.load_identity()
 
-        if args.host:
-            relay = WebSocketBroker(
-                args.listen_host,
-                args.port,
-                allow_insecure_dev=True,
-            )
-            await relay.start()
-            print(f"Local relay listening on ws://127.0.0.1:{relay.bound_port}")
-            broker_uri = f"ws://127.0.0.1:{relay.bound_port}"
-
-        if parsed_uri.scheme == "https":
-            transport = HttpBrokerClient(broker_uri)
-        else:
-            transport = WebSocketBrokerClient(broker_uri, allow_insecure=allow_insecure)
+        transport = HttpBrokerClient(DEFAULT_BROKER_URL)
         client = PostQClient(engine, database, transport)
         await client.connect()
         own_fingerprint = engine.identity_fingerprint(material.bundle)

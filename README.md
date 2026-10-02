@@ -66,12 +66,8 @@ and type `yes` before chatting. Messages arrive live. Type `/quit` to leave.
 Each name uses its own encrypted database under `~/.postq/`; use `--db` to
 choose another path.
 
-For local WebSocket development, start the first terminal with `--host` and
-the second with `--broker ws://127.0.0.1:8765 --insecure-dev`. For two different
-machines, run the host with an appropriate bind address and `--insecure-dev`,
-then connect the other terminal with `--broker ws://<host-address>:8765
---insecure-dev`. Use the fixed HTTPS relay for deployment beyond local
-development.
+The chat client always uses the fixed deployed Vercel relay. No broker URL is
+requested from the user.
 
 For local development only:
 
@@ -81,45 +77,24 @@ postq-server --insecure-dev --host 127.0.0.1 --port 8765
 
 ## Deploy the relay to Vercel
 
-The repository includes a Vercel HTTP relay in `api/index.py`. It uses Upstash
-Redis for the public-key directory and encrypted message queues because Vercel
-functions are stateless. Configure these Vercel environment variables:
+The repository includes a Vercel HTTP relay in `api/index.py`. Import
+`Anupam1707/PostQ` through the Vercel GitHub integration, keep the framework as
+**Other**, and deploy the `main` branch. No external database configuration is
+required; the relay uses transient process memory only.
 
-```text
-UPSTASH_REDIS_REST_URL=https://your-database.upstash.io
-UPSTASH_REDIS_REST_TOKEN=your-token
-```
-
-Deploy with the Vercel CLI from the repository root:
-
-```bash
-npx vercel
-npx vercel --prod
-```
-
-The deployed relay is `https://post-q.vercel.app`. The CLI uses this fixed
-HTTPS URL automatically and does not require the URL at runtime:
+The fixed deployed relay is `https://post-q.vercel.app`. The client uses this
+URL internally:
 
 ```bash
 postq chat --name Alice
 postq chat --name Bob
 ```
 
-The `--broker` option remains available for local development and testing.
-
-The Vercel relay queues encrypted envelopes for later polling. It can see
-identity IDs, public bundles, message timing, and ciphertext sizes, but it
-does not receive plaintext, private keys, or decryption keys. Use a separate
-Upstash database per environment and protect the Vercel project and Redis
-credentials as production infrastructure.
-
-Production deployments must use TLS 1.3:
-
-```bash
-postq-server --host 0.0.0.0 --port 8765 --cert server.crt --key server.key
-```
-
-Clients must use `wss://`. `ws://` is rejected unless the caller explicitly enables `allow_insecure=True` for a local test.
+The relay temporarily forwards encrypted envelopes for polling. Persistent
+identities, contacts, and encrypted envelopes remain in each client's local
+SQLCipher database. Because relay memory is process-local, messages can be
+lost when a Vercel instance sleeps or requests reach another instance. This is
+appropriate for a controlled demonstration, not reliable offline delivery.
 
 ## Minimal client composition
 

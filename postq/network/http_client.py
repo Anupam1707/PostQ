@@ -1,4 +1,4 @@
-"""HTTP transport for a deployed Vercel PostQ relay."""
+"""Fixed HTTPS transport for the deployed PostQ relay."""
 
 from __future__ import annotations
 
@@ -9,19 +9,18 @@ import urllib.request
 import uuid
 from urllib.parse import urlencode, urlparse
 
-from postq.constants import PROTOCOL_VERSION
 from postq.exceptions import BrokerError, ConfigurationError, RecipientUnavailableError
 from postq.models import b64decode, b64encode, validate_identity_id
 from postq.network.protocol import RelayPacket
 
 
 class HttpBrokerClient:
-    """Use the Vercel relay's register, relay, directory, and polling APIs."""
+    """Communicate with the fixed Vercel relay without exposing a broker option."""
 
     def __init__(self, base_url: str, *, request_timeout_seconds: float = 15.0) -> None:
         parsed = urlparse(base_url.rstrip("/"))
         if parsed.scheme != "https" or not parsed.netloc:
-            raise ConfigurationError("deployed broker URL must use https://")
+            raise ConfigurationError("deployed relay URL must use https://")
         self.base_url = base_url.rstrip("/")
         self._timeout = request_timeout_seconds
         self._identity_id: str | None = None
@@ -40,11 +39,11 @@ class HttpBrokerClient:
             "/api/relay", {**packet.to_dict(), "request_id": uuid.uuid4().hex}
         )
         if response.get("status") != "queued":
-            raise RecipientUnavailableError("relay did not queue the payload")
+            raise RecipientUnavailableError("relay did not accept the payload")
 
     async def receive(self) -> RelayPacket:
         if self._identity_id is None:
-            raise BrokerError("broker client is not connected")
+            raise BrokerError("relay client is not connected")
         while True:
             response = await self._request(
                 "/api/poll", {"identity_id": self._identity_id}, method="GET"
@@ -71,7 +70,7 @@ class HttpBrokerClient:
 
     async def list_peers(self) -> tuple[str, ...]:
         if self._identity_id is None:
-            raise BrokerError("broker client is not connected")
+            raise BrokerError("relay client is not connected")
         response = await self._request(
             "/api/peers", {"identity_id": self._identity_id}, method="GET"
         )
@@ -94,8 +93,9 @@ class HttpBrokerClient:
         method: str = "POST",
     ) -> dict[str, object]:
         if method == "GET":
-            url = f"{self.base_url}{path}?{urlencode(value)}"
-            request = urllib.request.Request(url, method="GET")
+            request = urllib.request.Request(
+                f"{self.base_url}{path}?{urlencode(value)}", method="GET"
+            )
         else:
             request = urllib.request.Request(
                 f"{self.base_url}{path}",
