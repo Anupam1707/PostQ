@@ -14,3 +14,4 @@ report/
 *.salt
 .env
 pypi_token.txt
+.DS_Store
