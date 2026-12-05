@@ -1,4 +1,4 @@
-"""Stateless zero-knowledge WebSocket relay.
+"""Stateless opaque-payload WebSocket relay.
 
 The process keeps only live socket references and an in-memory public-key
 directory.  It never queues, persists, decrypts, or logs message payloads.
@@ -14,19 +14,17 @@ import logging
 import ssl
 import uuid
 from collections import defaultdict
-from collections.abc import Awaitable
 from typing import Any
 
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
 from cyphra.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
-from cyphra.exceptions import BrokerError, ConfigurationError
+from cyphra.exceptions import ConfigurationError
 from cyphra.models import b64decode, b64encode, json_loads, validate_identity_id
 from cyphra.network.protocol import RelayPacket, frame
 
 LOGGER = logging.getLogger(__name__)
-MAX_IDENTITIES = 2
 
 
 class WebSocketBroker:
@@ -40,16 +38,19 @@ class WebSocketBroker:
         ssl_context: ssl.SSLContext | None = None,
         allow_insecure_dev: bool = False,
         max_frame_bytes: int = MAX_RELAY_FRAME_BYTES,
+        max_identities: int | None = None,
     ) -> None:
         if not ssl_context and not allow_insecure_dev:
             raise ConfigurationError(
                 "TLS is required for the broker; pass allow_insecure_dev=True only for local development"
             )
+        if max_identities is not None and max_identities < 1:
+            raise ValueError("max_identities must be positive or None")
         self.host = host
         self.port = port
         self._ssl_context = ssl_context
-        self._allow_insecure_dev = allow_insecure_dev
         self._max_frame_bytes = max_frame_bytes
+        self._max_identities = max_identities
         self._server: Server | None = None
         self._lock = asyncio.Lock()
         self._connections: dict[str, set[ServerConnection]] = defaultdict(set)
@@ -108,14 +109,15 @@ class WebSocketBroker:
             async with self._lock:
                 identity_limit_reached = (
                     identity_id not in self._public_bundles
-                    and len(self._public_bundles) >= MAX_IDENTITIES
+                    and self._max_identities is not None
+                    and len(self._public_bundles) >= self._max_identities
                 )
                 if not identity_limit_reached:
                     self._connections[identity_id].add(websocket)
                     self._public_bundles[identity_id] = bundle
             if identity_limit_reached:
-                await self._send_error(websocket, None, "two_user_limit_reached")
-                await websocket.close(code=1008, reason="this relay supports two users")
+                await self._send_error(websocket, None, "identity_limit_reached")
+                await websocket.close(code=1008, reason="relay identity limit reached")
                 return
             await websocket.send(
                 frame(

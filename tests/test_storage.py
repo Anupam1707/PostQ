@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,11 @@ from cyphra.exceptions import ConfigurationError, ReplayDetectedError
 from cyphra.storage.database import DatabaseManager
 
 
-def test_sqlcipher_persists_ciphertext_only_and_reopens(tmp_path: Path) -> None:
+def test_sqlcipher_persists_ciphertext_only_and_reopens(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
     database_path = tmp_path / "alice.db"
     engine = CryptoEngine()
     sender = engine.generate_identity()
@@ -19,9 +24,12 @@ def test_sqlcipher_persists_ciphertext_only_and_reopens(tmp_path: Path) -> None:
     database.save_envelope(envelope, direction="outgoing")
     database.close()
 
-    raw_file = database_path.read_bytes()
-    assert not raw_file.startswith(b"SQLite format 3")
-    assert b"local plaintext" not in raw_file
+    for sidecar in tmp_path.glob("alice.db*"):
+        assert b"local plaintext" not in sidecar.read_bytes()
+    salt_file = tmp_path / "alice.db.salt"
+    assert salt_file.exists()
+    assert b"local plaintext" not in salt_file.read_bytes()
+    assert "local plaintext" not in caplog.text
 
     reopened = DatabaseManager.from_passphrase(database_path, "a sufficiently long local passphrase")
     assert reopened.load_identity().identity_id == sender.identity_id

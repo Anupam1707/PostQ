@@ -38,6 +38,8 @@ class RelayPacket:
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any]) -> "RelayPacket":
+        if not isinstance(value, Mapping):
+            raise ValueError("invalid relay packet")
         if value.get("type") != "relay" or value.get("version") != PROTOCOL_VERSION:
             raise ValueError("unsupported relay packet")
         message_id = value.get("message_id")

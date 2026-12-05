@@ -180,6 +180,7 @@ class CryptoEngine:
     def verify_bundle(self, bundle: PreKeyBundle) -> None:
         """Verify the signed bundle and its self-consistent fingerprints."""
 
+        self._validate_x25519_public_key(bundle.x25519_public_key, "bundle X25519 public key")
         expected_identity = self._identity_id(
             bundle.x25519_public_key,
             bundle.mlkem_public_key,
@@ -235,9 +236,9 @@ class CryptoEngine:
             )
         except (TypeError, ValueError) as exc:
             raise InvalidKeyMaterial("recipient X25519 key is invalid") from exc
+        self._reject_all_zero_x25519_shared_secret(x_shared)
         mlkem_ciphertext, mlkem_shared = self._mlkem.encapsulate(recipient.mlkem_public_key)
         salt = os.urandom(KDF_SALT_BYTES)
-        key = self._derive_message_key(x_shared, mlkem_shared, salt, conversation_id)
 
         header = EncryptedEnvelope(
             message_id=message_id,
@@ -254,6 +255,20 @@ class CryptoEngine:
             ciphertext=b"",
             signature=b"",
         )
+        key = self._derive_message_key(
+            x_shared,
+            mlkem_shared,
+            header.kdf_salt,
+            version=header.version,
+            suite=header.suite,
+            ephemeral_x25519_public_key=header.ephemeral_x25519_public_key,
+            mlkem_ciphertext=header.mlkem_ciphertext,
+            recipient_x25519_public_key=recipient.x25519_public_key,
+            recipient_mlkem_public_key=recipient.mlkem_public_key,
+            sender_id=header.sender_id,
+            recipient_id=header.recipient_id,
+            conversation_id=header.conversation_id,
+        )
         ciphertext = AESGCM(key).encrypt(header.nonce, plaintext, canonical_json(header.aad_dict()))
         encrypted_header = replace(header, ciphertext=ciphertext)
         unsigned = encrypted_header.unsigned_dict()
@@ -266,11 +281,12 @@ class CryptoEngine:
         recipient: PrivateIdentityMaterial,
         envelope: EncryptedEnvelope,
         *,
-        expected_sender: PreKeyBundle | None = None,
+        expected_sender: PreKeyBundle,
     ) -> bytes:
-        """Verify, derive, and decrypt an envelope in client memory only."""
+        """Verify, derive, and decrypt an envelope in memory only."""
 
         self.validate_identity(recipient)
+        self._validate_envelope_for_decryption(envelope)
         if envelope.recipient_id != recipient.identity_id:
             raise EnvelopeError("envelope is addressed to another identity")
         if envelope.recipient_key_id != recipient.key_id:
@@ -279,12 +295,11 @@ class CryptoEngine:
             raise EnvelopeError("ciphertext exceeds the configured message limit")
         self._validate_timestamp(envelope.created_at_ms)
 
-        if expected_sender is not None:
-            self.verify_bundle(expected_sender)
-            if expected_sender.identity_id != envelope.sender_id:
-                raise SignatureVerificationError("sender bundle identity mismatch")
-            if expected_sender.signing_public_key != envelope.sender_signing_public_key:
-                raise SignatureVerificationError("sender signing key is not trusted")
+        self.verify_bundle(expected_sender)
+        if expected_sender.identity_id != envelope.sender_id:
+            raise SignatureVerificationError("sender bundle identity mismatch")
+        if expected_sender.signing_public_key != envelope.sender_signing_public_key:
+            raise SignatureVerificationError("sender signing key is not trusted")
         try:
             signing_public = Ed25519PublicKey.from_public_bytes(envelope.sender_signing_public_key)
             signing_public.verify(envelope.signature, canonical_json(envelope.unsigned_dict()))
@@ -298,6 +313,7 @@ class CryptoEngine:
             )
         except (TypeError, ValueError) as exc:
             raise InvalidKeyMaterial("envelope X25519 key is invalid") from exc
+        self._reject_all_zero_x25519_shared_secret(x_shared)
         mlkem_shared = self._mlkem.decapsulate(
             recipient.mlkem_private_key,
             envelope.mlkem_ciphertext,
@@ -306,7 +322,15 @@ class CryptoEngine:
             x_shared,
             mlkem_shared,
             envelope.kdf_salt,
-            envelope.conversation_id,
+            version=envelope.version,
+            suite=envelope.suite,
+            ephemeral_x25519_public_key=envelope.ephemeral_x25519_public_key,
+            mlkem_ciphertext=envelope.mlkem_ciphertext,
+            recipient_x25519_public_key=recipient.bundle.x25519_public_key,
+            recipient_mlkem_public_key=recipient.bundle.mlkem_public_key,
+            sender_id=envelope.sender_id,
+            recipient_id=envelope.recipient_id,
+            conversation_id=envelope.conversation_id,
         )
         try:
             return AESGCM(key).decrypt(
@@ -328,18 +352,79 @@ class CryptoEngine:
         x_shared: bytes,
         mlkem_shared: bytes,
         salt: bytes,
+        *,
+        version: int,
+        suite: str,
+        ephemeral_x25519_public_key: bytes,
+        mlkem_ciphertext: bytes,
+        recipient_x25519_public_key: bytes,
+        recipient_mlkem_public_key: bytes,
+        sender_id: str,
+        recipient_id: str,
         conversation_id: str,
     ) -> bytes:
         if len(x_shared) != 32 or len(mlkem_shared) != 32 or len(salt) != KDF_SALT_BYTES:
             raise InvalidKeyMaterial("invalid hybrid shared-secret material")
+        try:
+            version_bytes = struct.pack(">I", version)
+        except (struct.error, TypeError) as exc:
+            raise InvalidKeyMaterial("invalid protocol version for KDF transcript") from exc
+        if not isinstance(suite, str):
+            raise InvalidKeyMaterial("invalid cipher suite for KDF transcript")
+        transcript_fields = (
+            version_bytes,
+            suite.encode("utf-8"),
+            ephemeral_x25519_public_key,
+            mlkem_ciphertext,
+            recipient_x25519_public_key,
+            recipient_mlkem_public_key,
+            sender_id.encode("utf-8"),
+            recipient_id.encode("utf-8"),
+            conversation_id.encode("utf-8"),
+        )
         ikm = _KDF_DOMAIN + _length_prefix(x_shared) + _length_prefix(mlkem_shared)
-        info = _KDF_DOMAIN + conversation_id.encode("utf-8")
+        info = _KDF_DOMAIN + b"".join(_length_prefix(value) for value in transcript_fields)
         return HKDF(
             algorithm=hashes.SHA384(),
             length=MESSAGE_KEY_BYTES,
             salt=salt,
             info=info,
         ).derive(ikm)
+
+    @staticmethod
+    def _reject_all_zero_x25519_shared_secret(shared_secret: bytes) -> None:
+        if len(shared_secret) != 32 or not any(shared_secret):
+            raise InvalidKeyMaterial("X25519 produced an all-zero shared secret")
+
+    @staticmethod
+    def _validate_x25519_public_key(public_key: bytes, label: str) -> None:
+        if not isinstance(public_key, bytes) or len(public_key) != 32:
+            raise InvalidKeyMaterial(f"{label} must be 32 bytes")
+        # X25519 encodes the u-coordinate as little-endian. Require the
+        # canonical field encoding instead of relying on backend masking.
+        if int.from_bytes(public_key, "little") >= (2**255 - 19):
+            raise InvalidKeyMaterial(f"{label} is non-canonical")
+
+    @staticmethod
+    def _validate_envelope_for_decryption(envelope: EncryptedEnvelope) -> None:
+        if envelope.version != PROTOCOL_VERSION or envelope.suite != HYBRID_SUITE:
+            raise EnvelopeError("unsupported encrypted envelope suite")
+        if len(envelope.sender_signing_public_key) != 32:
+            raise EnvelopeError("invalid sender signing key")
+        if len(envelope.ephemeral_x25519_public_key) != 32:
+            raise EnvelopeError("invalid ephemeral X25519 key")
+        CryptoEngine._validate_x25519_public_key(
+            envelope.ephemeral_x25519_public_key,
+            "envelope X25519 public key",
+        )
+        if len(envelope.mlkem_ciphertext) != 1088:
+            raise EnvelopeError("invalid ML-KEM-768 ciphertext")
+        if len(envelope.kdf_salt) != KDF_SALT_BYTES or len(envelope.nonce) != NONCE_BYTES:
+            raise EnvelopeError("invalid KDF salt or nonce")
+        if not envelope.ciphertext or len(envelope.ciphertext) > MAX_MESSAGE_BYTES + 16:
+            raise EnvelopeError("invalid ciphertext size")
+        if len(envelope.signature) != 64:
+            raise EnvelopeError("invalid envelope signature")
 
     @staticmethod
     def _b64(value: bytes) -> str:

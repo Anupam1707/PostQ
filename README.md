@@ -1,33 +1,18 @@
-# Cyphra
+# Cyphra SDK
 
-Cyphra is a Python reference implementation of client-side, end-to-end encrypted messaging. This repository contains a one-to-one terminal chat client, reusable SDK components, a local WebSocket relay, and HTTP handlers for the hosted Vercel relay.
+Cyphra is a Python SDK for building relay-blind, end-to-end encrypted messaging systems. It ships the security-critical primitives and relay contracts; it does not ship an interactive chat application or prescribe a product UI.
 
-The package is named `cyphra`; the repository is [PostQ](https://github.com/Anupam1707/PostQ). The package description published with a distribution is maintained in [`PACKAGE_README.md`](PACKAGE_README.md).
+The SDK is designed around a strict trust boundary:
 
-## Features
+- private identity keys and plaintext stay in the integrating application;
+- `CryptoEngine` performs mandatory X25519 + ML-KEM-768 hybrid encryption;
+- `DatabaseManager` stores local secrets and envelopes inside SQLCipher;
+- `RelayTransport` moves opaque packets and public bundles;
+- `WebSocketBroker` is an optional relay implementation that does not decrypt or persist message content.
 
-- Hybrid message encryption using ephemeral X25519 and ML-KEM-768, with HKDF-SHA384 and AES-256-GCM.
-- Ed25519 signatures on public key bundles and encrypted message envelopes.
-- Explicit contact approval after comparing identity fingerprints through a trusted channel outside the relay.
-- SQLCipher-backed local storage, with an Argon2id-derived database key.
-- HTTP and WebSocket transports behind a common SDK interface.
+The package is a security-focused reference implementation. Obtain independent cryptographic, protocol, and operational review before production use.
 
-## Project layout
-
-| Path | Purpose |
-| --- | --- |
-| `cyphra/cli.py` | `cyphra` chat and `cyphra-server` command-line entry points |
-| `cyphra/client.py` | Coordinates cryptography, local storage, and relay transport |
-| `cyphra/crypto/` | Identity management, hybrid encryption, signatures, and ML-KEM backend |
-| `cyphra/storage/` | SQLCipher database for identities, approved contacts, and encrypted envelopes |
-| `cyphra/network/` | Relay protocol, HTTP and WebSocket clients, and local WebSocket server |
-| `api/` | Vercel HTTP relay handlers |
-| `tests/` | Crypto, storage, client, and local relay tests |
-| `PACKAGE_README.md` | Description used for the built Python package |
-
-## Install from source
-
-Cyphra requires Python 3.10 or newer. From the repository root, create an environment and install the project with its development dependencies:
+## Install
 
 ```bash
 python3 -m venv .venv
@@ -35,91 +20,123 @@ source .venv/bin/activate
 python -m pip install -e '.[dev]'
 ```
 
-The `dev` extra includes pytest and package build tools. To install only runtime dependencies, use `python -m pip install -e .`.
+Python 3.10+ is supported. ML-KEM-768 and SQLCipher are mandatory runtime dependencies; the SDK fails closed when either is unavailable.
 
-## Run the terminal client
+## SDK composition
 
-Open two terminals in the same environment and start one client in each:
+The SDK intentionally exposes independent components instead of an application-level client object:
 
-```bash
-cyphra chat --name Alice
-```
+| Component | Responsibility |
+| --- | --- |
+| `CryptoEngine` | Ed25519 identities, signed bundles, hybrid encryption/decryption, fingerprints |
+| `DatabaseManager` | Argon2id-derived SQLCipher storage for local identity and ciphertext |
+| `RelayPacket` | Canonical opaque wire value used by relay transports |
+| `RelayTransport` | Async transport contract for register, submit, receive, and directory operations |
+| `HttpRelayTransport` | HTTPS polling adapter |
+| `WebSocketRelayTransport` | WebSocket adapter |
+| `WebSocketBroker` | Optional stateless-in-process relay for development or deployment |
 
-```bash
-cyphra chat --name Bob
-```
-
-The client connects to the fixed hosted relay at `https://post-q.vercel.app`; it does not accept a relay URL. It lists connected identities; select the other person by number. If no one is listed yet, press `r` to refresh or `q` to quit.
-
-On first use, the client asks you to create a database passphrase of at least 12 characters and creates a local identity. It stores the encrypted database at `~/.cyphra/<name>.db` and the database salt beside it at `~/.cyphra/<name>.db.salt`. Keep both files together to reopen that profile. Use `--db PATH` to choose a different database path. If you lose the passphrase, the local identity cannot be opened.
-
-Before approving a contact, compare the fingerprint displayed by Cyphra with that person's fingerprint through a separate trusted channel, such as an in-person exchange. Only then type `yes` at the approval prompt. Both people should verify and approve each other before chatting. Type `/quit` to leave an active chat.
-
-## Use the SDK
-
-The public package exports `CyphraClient`, `CryptoEngine`, `DatabaseManager`, `EncryptedEnvelope`, `PreKeyBundle`, and `PrivateIdentityMaterial`.
+### Minimal integration
 
 ```python
-from cyphra import CyphraClient, CryptoEngine, DatabaseManager
-from cyphra.network import HttpBrokerClient
+from cyphra import (
+    CryptoEngine,
+    DatabaseManager,
+    RelayPacket,
+    WebSocketRelayTransport,
+)
+from cyphra.models import EncryptedEnvelope
 
-engine = CryptoEngine()
+engine = CryptoEngine()  # requires the ML-KEM-768 backend
 database = DatabaseManager.from_passphrase(
     "alice.db",
-    "replace this with a local passphrase of 12 or more characters",
+    "a local passphrase with at least 12 characters",
 )
 
-# Run once when creating a new local profile. Omit this for an existing profile.
-CyphraClient.provision_identity(engine, database)
+identity = engine.generate_identity()
+database.save_identity(identity)
 
-transport = HttpBrokerClient("https://post-q.vercel.app")
-client = CyphraClient(engine, database, transport)
+transport = WebSocketRelayTransport(
+    "wss://relay.example",
+    allow_insecure=False,
+)
+await transport.register(identity.identity_id, identity.bundle.to_bytes())
+
+# Fetch a peer bundle, verify its signature, and approve its fingerprint
+# through an out-of-band trusted channel before encrypting to it.
+peer_bundle = ...
+engine.verify_bundle(peer_bundle)
+database.save_trusted_contact(
+    peer_bundle,
+    engine.identity_fingerprint(peer_bundle),
+)
+
+envelope = engine.encrypt_message(
+    identity,
+    peer_bundle,
+    b"application plaintext",
+    conversation_id="alice-bob",
+)
+database.save_envelope(envelope, direction="outgoing")
+await transport.submit(
+    RelayPacket(
+        envelope.message_id,
+        envelope.sender_id,
+        envelope.recipient_id,
+        envelope.to_bytes(),
+    )
+)
 ```
 
-The SDK workflow is asynchronous: call `await client.connect()` to register the public identity, then `await client.discover_contact(identity_id)` to obtain a peer bundle and fingerprint. Compare the fingerprint out of band before calling `client.approve_contact(bundle, fingerprint)`. Send bytes with `await client.send_message(peer_id, plaintext, conversation_id=...)` and receive a `ReceivedMessage` with `await client.receive_message()`. Close the transport with `await client.close()` and the database with `database.close()` when finished. The returned plaintext is held by application code; Cyphra persists the encrypted envelope, not the plaintext message.
+On receipt, the integrating application parses `EncryptedEnvelope` from the opaque packet, checks relay metadata, loads the approved sender bundle and recipient identity from `DatabaseManager`, calls `CryptoEngine.decrypt_message`, and only then exposes plaintext to its own UI or service layer.
 
-`HttpBrokerClient` talks to the hosted relay over HTTPS. For a custom transport, the SDK also provides `WebSocketBrokerClient` and the `BrokerTransport` interface.
+## Cryptographic suite
 
-## Relay options
+Each message uses a mandatory hybrid construction:
 
-### Hosted HTTP relay
+```text
+fresh X25519 ephemeral DH
+          ||
+fresh ML-KEM-768 encapsulation
+          -> HKDF-SHA384
+          -> AES-256-GCM
+          -> Ed25519 envelope signature
+```
 
-The terminal client uses `https://post-q.vercel.app`. The Vercel handlers provide health, registration, public-bundle lookup, active-peer lookup, packet submission, and polling routes:
+There is no classical-only downgrade path. Each message receives fresh ephemeral key material, a fresh KDF salt, and a fresh AES-GCM nonce. Contact bundles and envelopes are signed and checked before decryption.
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `GET` | `/` | Health check |
-| `POST` | `/api/register` | Register a public identity bundle |
-| `GET` | `/api/directory?identity_id=…` | Look up a public bundle |
-| `GET` | `/api/peers?identity_id=…` | List recently active identities |
-| `POST` | `/api/relay` | Submit an opaque encrypted packet |
-| `GET` | `/api/poll?identity_id=…` | Poll for a packet |
+## Relay server
 
-The handler keeps bundles, presence, and temporary packet queues in process memory; no external database is configured. That state can disappear on restart and is not shared reliably across serverless instances. The hosted relay is for demonstrations and controlled testing, and does not guarantee delivery.
-
-### Local WebSocket relay
-
-Run the local relay for development or tests:
+Run the optional local broker for development:
 
 ```bash
 cyphra-server --insecure-dev --host 127.0.0.1 --port 8765
 ```
 
-`--insecure-dev` permits unencrypted `ws://` and is intended only for local development. Without it, `cyphra-server` requires a TLS certificate and private key. The local relay holds public bundles and active connections in memory, supports at most two identities, and does not queue messages for offline recipients.
+Production runs must provide a TLS 1.3 certificate and key:
 
-The `cyphra chat` command always uses the hosted HTTPS relay. To connect an SDK client to the local WebSocket relay, construct `WebSocketBrokerClient("ws://127.0.0.1:8765", allow_insecure=True)` and pass it to `CyphraClient`.
+```bash
+cyphra-server --host 0.0.0.0 --port 8765 --cert server.crt --key server.key
+```
 
-## Security model and limits
+The broker sees routing metadata, public bundles, timing, sizes, and opaque payloads. It has no `CryptoEngine` or `DatabaseManager` dependency, and it does not provide a durable offline queue. `--max-identities` is optional; without it there is no demo-only two-identity cap.
 
-The client encrypts messages before sending them. The required suite combines X25519 and ML-KEM-768 shared secrets through HKDF-SHA384, then encrypts with AES-256-GCM. Ed25519 authenticates bundles and message envelopes. There is no classical-only fallback. Contacts must be authenticated by comparing fingerprints through a channel independent of the relay.
+The `api/` directory contains the optional Vercel HTTP relay handlers. They are deployment components, not part of the SDK's local application workflow.
 
-The relay handles public bundles and opaque ciphertext, but can observe identity IDs, connection and message timing, packet sizes, and routing metadata. Private keys, database passphrases, and message plaintext should remain on client devices. The local database uses SQLCipher and derives its key from the passphrase with Argon2id; its `.salt` file is required to reopen it.
+## Security limits
 
-Cyphra does not provide anonymity, traffic-analysis protection, group messaging, multi-device synchronization, account recovery, or reliable offline delivery. It is a reference implementation and has not had an independent security audit; review it before relying on it for sensitive or production use.
+Cyphra's explicit non-goals for this release are:
 
-## Development
+- forward secrecy after compromise of static recipient key material;
+- post-quantum authentication (the current authentication signature is Ed25519);
+- metadata privacy, anonymity, or traffic-analysis resistance;
+- a Double Ratchet or other mature ratcheting session protocol;
+- formal verification or a formal security proof;
+- an independent cryptographic or production-security audit.
 
-Run the test suite from the repository root after installing `.[dev]`:
+It also does not provide group messaging, multi-device synchronization, account recovery, or hardware-backed keys. The current reference envelope uses recipient key material that must be rotated under a documented lifecycle policy; it should not be marketed as a complete Signal replacement. These limitations are part of the research agenda in [`research/CONFERENCE_RESEARCH_PLAN.md`](research/CONFERENCE_RESEARCH_PLAN.md).
+
+Run tests with:
 
 ```bash
 python -m pytest -q

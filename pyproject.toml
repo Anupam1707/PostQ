@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cyphra"
-version = "0.2.0"
-description = "Zero-knowledge hybrid E2EE messaging reference platform"
+version = "0.3.1"
+description = "Hybrid post-quantum, relay-blind messaging SDK"
 readme = "PACKAGE_README.md"
 requires-python = ">=3.10"
 maintainers = [
@@ -35,8 +35,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "build>=1.2.0",
-    "pytest>=8.0",
-    "pytest-asyncio>=0.23",
+    "cyclonedx-bom>=9.0,<10.0",
+    "hypothesis==6.112.1",
+    "pip-licenses>=5.0,<6.0",
+    "pytest==9.1.1",
+    "pytest-asyncio==1.4.0",
     "twine>=5.0",
 ]
 
@@ -46,8 +49,7 @@ Repository = "https://github.com/Anupam1707/PostQ"
 Issues = "https://github.com/Anupam1707/PostQ/issues"
 
 [project.scripts]
-cyphra = "cyphra.cli:main"
-cyphra-server = "cyphra.cli:server_main"
+cyphra-server = "cyphra.server_cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

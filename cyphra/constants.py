@@ -1,9 +1,8 @@
-"""Protocol constants shared by the client and the relay."""
+"""Wire-protocol constants shared by SDK transports and relay implementations."""
 
 from __future__ import annotations
 
 PROTOCOL_VERSION = 1
-DEFAULT_BROKER_URL = "https://post-q.vercel.app"
 HYBRID_SUITE = "CYPHRA-HYBRID-X25519-MLKEM-768-AES-256-GCM"
 MAX_MESSAGE_BYTES = 1_048_576
 MAX_RELAY_FRAME_BYTES = 2_000_000

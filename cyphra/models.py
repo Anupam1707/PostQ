@@ -104,6 +104,8 @@ class PreKeyBundle:
 
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> "PreKeyBundle":
+        if not isinstance(value, Mapping):
+            raise InvalidKeyMaterial("invalid pre-key bundle")
         try:
             if value.get("version") != PROTOCOL_VERSION:
                 raise ValueError("unsupported bundle version")
@@ -260,13 +262,26 @@ class EncryptedEnvelope:
 
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> "EncryptedEnvelope":
+        if not isinstance(value, Mapping):
+            raise EnvelopeError("invalid encrypted envelope")
         try:
+            version = value["version"]
+            suite = value["suite"]
+            message_id = value["message_id"]
+            conversation_id = value["conversation_id"]
+            created_at_ms = value["created_at_ms"]
+            if type(version) is not int or type(created_at_ms) is not int:
+                raise TypeError("version and created_at_ms must be integers")
+            if not isinstance(suite, str):
+                raise TypeError("suite must be a string")
+            if not isinstance(message_id, str) or not isinstance(conversation_id, str):
+                raise TypeError("message and conversation identifiers must be strings")
             result = cls(
-                version=int(value["version"]),
-                suite=value["suite"],
-                message_id=value["message_id"],
-                conversation_id=value["conversation_id"],
-                created_at_ms=int(value["created_at_ms"]),
+                version=version,
+                suite=suite,
+                message_id=message_id,
+                conversation_id=conversation_id,
+                created_at_ms=created_at_ms,
                 sender_id=validate_identity_id(value["sender_id"]),
                 recipient_id=validate_identity_id(value["recipient_id"]),
                 recipient_key_id=validate_key_id(value["recipient_key_id"]),

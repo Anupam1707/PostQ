@@ -36,7 +36,7 @@ class MLKEM768Backend(ABC):
 
 
 class PqcryptoMLKEM768Backend(MLKEM768Backend):
-    """Adapter for the audited ``pqcrypto`` ML-KEM implementation."""
+    """Adapter for the ``pqcrypto`` ML-KEM implementation."""
 
     def __init__(self) -> None:
         try:
