@@ -8,8 +8,10 @@ This file is the paper-facing source of truth for the current repository state. 
 
 - Package: `cyphra`, version `0.3.1`.
 - Automated validation: `57 passed` with pytest, including mutation, parser, replay, relay-spoof, SQLCipher, Hypothesis, and RFC/NIST/independent KAT coverage.
-- Benchmark artifacts: the harness and analysis live under [`research/bench/`](bench/); the generated macOS/Python 3.10 raw JSON, manifest, Markdown table, and SVG are under [`results/`](../results/). Every benchmark record contains 10,000 operations after 100 warmups across the five configured payload sizes where a payload size applies.
-- Release publication status: update this line after the final `twine upload` attempt; credentials are intentionally never stored in the repository.
+- Clean locked Python 3.10 environment: `57 passed` after pinning the test-tool versions in [`requirements.lock`](../requirements.lock).
+- Benchmark artifacts: the harness and analysis live under [`research/bench/`](bench/); the generated macOS/Python 3.10 raw JSON, manifest, Markdown table, and SVG are under [`results/`](../results/). Every benchmark record contains 10,000 operations after 100 warmups across the five configured payload sizes where a payload size applies; the WebSocket record uses concurrency 32.
+- Release artifacts: `dist/cyphra-0.3.1-py3-none-any.whl` and `dist/cyphra-0.3.1.tar.gz` were rebuilt and passed `twine check`.
+- Release publication status: `twine upload --non-interactive` was attempted for both 0.3.1 artifacts and failed because no PyPI API-token credential was available (`Credential not found for API token`). No PyPI URL exists yet; credentials must be supplied before retrying. Credentials are intentionally never stored in the repository.
 - No formal security proof, independent cryptographic audit, or production deployment study exists. The paper must not invent or imply those results.
 
 ## What is shipped

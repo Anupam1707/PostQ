@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "manifest": {
+    "git_commit_hash": "307692235fcdce6ad7fbb724526908b17e27eb2e",
+    "working_tree_dirty_at_start": true,
+    "generated_at_utc": "2026-12-05T17:09:17.495641+00:00",
+    "python": "3.10.0 (v3.10.0:b494f5935c, Oct  4 2021, 14:59:19) [Clang 12.0.5 (clang-1205.0.22.11)]",
+    "python_implementation": "CPython",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_model": "Apple M5",
+    "cpu_count": 10,
+    "packages": {
+      "cyphra": "0.3.1",
+      "argon2-cffi": "25.1.0",
+      "certifi": "2026.7.22",
+      "cryptography": "50.0.2",
+      "pqcrypto": "1.0.0",
+      "sqlcipher3": "0.6.2",
+      "websockets": "16.1.1",
+      "hypothesis": "6.112.1"
+    },
+    "mlkem_backend": "pqcrypto.kem.ml_kem_768 (binding does not expose hardware-acceleration status)",
+    "random_seed_policy": "os.urandom for cryptographic inputs; fixed seed only for bootstrap resampling",
+    "memory_measurement": "Python tracemalloc peak for the dedicated memory microbenchmark; RSS reported separately when available"
+  },
+  "config": {
+    "sizes_bytes": [
+      1,
+      256,
+      4096,
+      65536,
+      1048576
+    ],
+    "operations_per_microbenchmark": 10000,
+    "warmup_operations": 100,
+    "bootstrap_replicates": 200,
+    "bootstrap_resample_size": 1024,
+    "bootstrap_confidence": 0.95,
+    "timing_clock": "time.perf_counter_ns"
+  }
+}
