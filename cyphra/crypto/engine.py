@@ -169,7 +169,10 @@ class CryptoEngine:
             raise InvalidKeyMaterial("identity identifiers do not match the public bundle")
         if x_public != bundle.x25519_public_key or signing_public != bundle.signing_public_key:
             raise InvalidKeyMaterial("private and public identity keys do not match")
-        if self._identity_id(x_public, bundle.mlkem_public_key, signing_public) != bundle.identity_id:
+        if (
+            self._identity_id(x_public, bundle.mlkem_public_key, signing_public)
+            != bundle.identity_id
+        ):
             raise InvalidKeyMaterial("identity fingerprint does not match public keys")
         if self._key_id(bundle.mlkem_public_key) != bundle.key_id:
             raise InvalidKeyMaterial("pre-key identifier does not match ML-KEM public key")

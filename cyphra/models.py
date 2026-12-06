@@ -11,8 +11,9 @@ import base64
 import binascii
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 from cyphra.constants import HYBRID_SUITE, MAX_MESSAGE_BYTES, PROTOCOL_VERSION
 from cyphra.exceptions import EnvelopeError, InvalidKeyMaterial
@@ -103,7 +104,7 @@ class PreKeyBundle:
         return canonical_json(self.to_dict())
 
     @classmethod
-    def from_dict(cls, value: Mapping[str, Any]) -> "PreKeyBundle":
+    def from_dict(cls, value: Mapping[str, Any]) -> PreKeyBundle:
         if not isinstance(value, Mapping):
             raise InvalidKeyMaterial("invalid pre-key bundle")
         try:
@@ -131,7 +132,7 @@ class PreKeyBundle:
         return result
 
     @classmethod
-    def from_bytes(cls, data: bytes) -> "PreKeyBundle":
+    def from_bytes(cls, data: bytes) -> PreKeyBundle:
         try:
             return cls.from_dict(json_loads(data))
         except InvalidKeyMaterial:
@@ -155,6 +156,9 @@ class PrivateIdentityMaterial:
     signing_private_key: bytes
     bundle: PreKeyBundle
 
+    def __repr__(self) -> str:
+        return "PrivateIdentityMaterial(<redacted>)"
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "version": PROTOCOL_VERSION,
@@ -170,7 +174,7 @@ class PrivateIdentityMaterial:
         return canonical_json(self.to_dict())
 
     @classmethod
-    def from_dict(cls, value: Mapping[str, Any]) -> "PrivateIdentityMaterial":
+    def from_dict(cls, value: Mapping[str, Any]) -> PrivateIdentityMaterial:
         try:
             if value.get("version") != PROTOCOL_VERSION:
                 raise ValueError("unsupported identity version")
@@ -196,7 +200,7 @@ class PrivateIdentityMaterial:
         return result
 
     @classmethod
-    def from_bytes(cls, data: bytes) -> "PrivateIdentityMaterial":
+    def from_bytes(cls, data: bytes) -> PrivateIdentityMaterial:
         try:
             return cls.from_dict(json_loads(data))
         except InvalidKeyMaterial:
@@ -261,7 +265,7 @@ class EncryptedEnvelope:
         return canonical_json(self.to_dict())
 
     @classmethod
-    def from_dict(cls, value: Mapping[str, Any]) -> "EncryptedEnvelope":
+    def from_dict(cls, value: Mapping[str, Any]) -> EncryptedEnvelope:
         if not isinstance(value, Mapping):
             raise EnvelopeError("invalid encrypted envelope")
         try:
@@ -316,7 +320,7 @@ class EncryptedEnvelope:
         return result
 
     @classmethod
-    def from_bytes(cls, data: bytes) -> "EncryptedEnvelope":
+    def from_bytes(cls, data: bytes) -> EncryptedEnvelope:
         try:
             return cls.from_dict(json_loads(data))
         except EnvelopeError:

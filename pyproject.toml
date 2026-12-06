@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cyphra"
-version = "0.3.1"
-description = "Hybrid post-quantum, relay-blind messaging SDK"
+version = "0.4.0"
+description = "Misuse-resistant hybrid cryptography toolkit"
 readme = "PACKAGE_README.md"
 requires-python = ">=3.10"
 maintainers = [
     { name = "Anupam1707" },
     { name = "asmitbaldi" },
 ]
-keywords = ["messaging", "end-to-end-encryption", "post-quantum", "ml-kem", "sqlcipher"]
+keywords = ["cryptography", "hybrid-kem", "post-quantum", "ml-kem", "sealed-box"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Communications :: Chat",
     "Topic :: Security :: Cryptography",
 ]
@@ -37,10 +38,16 @@ dev = [
     "build>=1.2.0",
     "cyclonedx-bom>=9.0,<10.0",
     "hypothesis==6.112.1",
+    "mypy==2.3.1",
     "pip-licenses>=5.0,<6.0",
     "pytest==9.1.1",
     "pytest-asyncio==1.4.0",
+    "ruff==0.16.0",
     "twine>=5.0",
+]
+research = [
+    "PyNaCl==1.6.2",
+    "psutil==7.2.2",
 ]
 
 [project.urls]
@@ -50,6 +57,7 @@ Issues = "https://github.com/Anupam1707/PostQ/issues"
 
 [project.scripts]
 cyphra-server = "cyphra.server_cli:main"
+cyphra-messaging-demo = "cyphra.examples.messaging.server:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -59,3 +67,24 @@ pythonpath = ["."]
 
 [tool.setuptools.packages.find]
 include = ["cyphra*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = [
+    "cyphra/aead",
+    "cyphra/experimental",
+    "cyphra/kdf",
+    "cyphra/kem",
+    "cyphra/seal",
+    "cyphra/sign",
+    "cyphra/store",
+]
+ignore_missing_imports = true

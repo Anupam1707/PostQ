@@ -33,6 +33,10 @@ class MessageAuthenticationError(EnvelopeError):
     """Authenticated encryption failed."""
 
 
+class ContextMismatchError(MessageAuthenticationError):
+    """The caller supplied a different application context than the sealer."""
+
+
 class ReplayDetectedError(EnvelopeError):
     """A message identifier has already been accepted or a message is expired."""
 
@@ -47,4 +51,3 @@ class BrokerError(CyphraError):
 
 class RecipientUnavailableError(BrokerError):
     """The relay intentionally does not queue messages for offline recipients."""
-

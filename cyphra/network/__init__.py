@@ -1,12 +1,18 @@
-"""Untrusted relay protocol, SDK transports, and server broker."""
+"""Deprecated compatibility exports for the messaging example."""
 
-from cyphra.network.protocol import RelayPacket
-from cyphra.network.transports import (
+import warnings
+
+from cyphra.examples.messaging import (
     HttpRelayTransport,
+    RelayPacket,
     RelayTransport,
+    WebSocketBroker,
     WebSocketRelayTransport,
 )
-from cyphra.network.websocket_broker import WebSocketBroker
+
+warnings.warn(
+    "cyphra.network is deprecated; use cyphra.examples.messaging", DeprecationWarning, stacklevel=2
+)
 
 __all__ = [
     "HttpRelayTransport",

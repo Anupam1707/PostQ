@@ -1,0 +1,23 @@
+{
+  "name": "cyphra-hybrid-kdf-v2",
+  "hash": "HKDF-SHA-384",
+  "output_bytes": 32,
+  "domain_hex": "43797068726120687962726964204b454d20763200",
+  "ikm_fields": [
+    {"byte_hex": "01", "repeat": 32},
+    {"byte_hex": "02", "repeat": 32}
+  ],
+  "salt_pattern": {"byte_hex": "03", "repeat": 32},
+  "info_fields_in_order": [
+    {"name": "version_u32be", "hex": "00000002"},
+    {"name": "suite_utf8", "utf8": "CYPHRA-SEAL-X25519-MLKEM-768-AES-256-GCM-ED25519"},
+    {"name": "ephemeral_x25519_public_key", "byte_hex": "04", "repeat": 32},
+    {"name": "mlkem_ciphertext", "byte_hex": "05", "repeat": 1088},
+    {"name": "recipient_x25519_public_key", "byte_hex": "06", "repeat": 32},
+    {"name": "recipient_mlkem_public_key", "byte_hex": "07", "repeat": 1184},
+    {"name": "sender_identity_id", "byte_hex": "08", "repeat": 32},
+    {"name": "recipient_identity_id", "byte_hex": "09", "repeat": 32},
+    {"name": "context_utf8", "utf8": "interop/vector/v1"}
+  ],
+  "expected_key_hex": "a8b7adf336271af7c78eec3440252623335733643172c3271dea7625c3d39acb"
+}

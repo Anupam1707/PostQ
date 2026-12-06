@@ -10,8 +10,8 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 from cyphra.constants import MAX_RELAY_FRAME_BYTES, PROTOCOL_VERSION
+from cyphra.examples.messaging.protocol import RelayPacket
 from cyphra.models import b64decode, b64encode, validate_identity_id
-from cyphra.network.protocol import RelayPacket
 
 _LOCK = threading.Lock()
 _BUNDLES: dict[str, str] = {}
@@ -64,7 +64,14 @@ def _relay(value: dict[str, object]) -> dict[str, object]:
     packet = RelayPacket.from_mapping(value)
     with _LOCK:
         _INBOXES[packet.recipient_id].append(packet.to_json())
-    return {"type": "relay_ack", "version": PROTOCOL_VERSION, "request_id": value.get("request_id"), "message_id": packet.message_id, "status": "queued", "device_count": 1}
+    return {
+        "type": "relay_ack",
+        "version": PROTOCOL_VERSION,
+        "request_id": value.get("request_id"),
+        "message_id": packet.message_id,
+        "status": "queued",
+        "device_count": 1,
+    }
 
 
 def _poll(identity_id: str) -> dict[str, object]:
@@ -84,7 +91,11 @@ class handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         try:
             if parsed.path in {"/", "/api/health.py"}:
-                _response(self, 200, {"service": "cyphra-relay", "status": "ok", "version": PROTOCOL_VERSION})
+                _response(
+                    self,
+                    200,
+                    {"service": "cyphra-relay", "status": "ok", "version": PROTOCOL_VERSION},
+                )
                 return
             values = parse_qs(parsed.query)
             identity_id = _identity(values.get("identity_id", [None])[0])
@@ -93,12 +104,23 @@ class handler(BaseHTTPRequestHandler):
             elif parsed.path in {"/api/directory", "/api/directory.py"}:
                 with _LOCK:
                     bundle = _BUNDLES.get(identity_id)
-                result = {"status": "ok", "identity_id": identity_id, "bundle": bundle} if bundle else {"status": "not_found", "identity_id": identity_id}
+                result = (
+                    {"status": "ok", "identity_id": identity_id, "bundle": bundle}
+                    if bundle
+                    else {"status": "not_found", "identity_id": identity_id}
+                )
             elif parsed.path in {"/api/peers", "/api/peers.py"}:
                 now = time.time()
                 with _LOCK:
                     _PRESENCE[identity_id] = now
-                    result = {"status": "ok", "peer_ids": sorted(peer_id for peer_id, seen in _PRESENCE.items() if seen >= now - _PRESENCE_TTL and peer_id != identity_id)}
+                    result = {
+                        "status": "ok",
+                        "peer_ids": sorted(
+                            peer_id
+                            for peer_id, seen in _PRESENCE.items()
+                            if seen >= now - _PRESENCE_TTL and peer_id != identity_id
+                        ),
+                    }
             else:
                 _response(self, 404, {"error": "not_found"})
                 return

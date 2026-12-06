@@ -1,0 +1,8 @@
+cyphra_sdk.py: physical_lines=8 nonblank_lines=7 bytes=338 security_decisions=2 decision_list=recipient bundle; application context
+pynacl_sealedbox.py: physical_lines=6 nonblank_lines=5 bytes=196 security_decisions=1 decision_list=recipient public key
+manual_cryptography.py: physical_lines=22 nonblank_lines=20 bytes=892 security_decisions=8 decision_list=X25519 exchange; 32-byte random salt; HKDF-SHA384; 32-byte derived key; empty HKDF info; AES-256-GCM; 12-byte random nonce; no associated data
+kem_only.py: physical_lines=8 nonblank_lines=7 bytes=394 security_decisions=5 decision_list=ML-KEM-768; HKDF-SHA384; 32-byte derived key; no salt; fixed HKDF info string
+cyphra==0.4.0
+PyNaCl==1.6.2
+cryptography==51.0.1
+pqcrypto==1.0.0

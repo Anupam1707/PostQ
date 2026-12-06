@@ -6,8 +6,7 @@ from cyphra.constants import PROTOCOL_VERSION
 class handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         body = (
-            '{"service":"cyphra-relay","status":"ok","version":'
-            f"{PROTOCOL_VERSION}" + "}"
+            f'{{"service":"cyphra-relay","status":"ok","version":{PROTOCOL_VERSION}' + "}"
         ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

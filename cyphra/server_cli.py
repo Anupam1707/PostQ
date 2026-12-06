@@ -7,7 +7,7 @@ import asyncio
 import logging
 import ssl
 
-from cyphra.network.websocket_broker import WebSocketBroker
+from cyphra.examples.messaging.websocket_broker import WebSocketBroker
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -19,32 +19,37 @@ import json
 import os
 import platform
 import random
-import resource
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
-from dataclasses import replace
+from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from argon2.low_level import Type, hash_secret_raw
-from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from cyphra import CryptoEngine
-from cyphra.models import EncryptedEnvelope
-from cyphra.network.protocol import RelayPacket
-from cyphra.network.transports import WebSocketRelayTransport
-from cyphra.network.websocket_broker import WebSocketBroker
-from cyphra.storage.database import DatabaseManager
-
-from research.bench.baselines import MLKEMOnlyAdapter, X25519OnlyAdapter
-
+from cyphra import SealedBox, generate_keypair, seal
+from cyphra import open as open_box
+from cyphra.crypto.backend import default_mlkem_backend
+from cyphra.examples.messaging.protocol import RelayPacket
+from cyphra.examples.messaging.transports import WebSocketRelayTransport
+from cyphra.examples.messaging.websocket_broker import WebSocketBroker
+from cyphra.models import b64decode, b64encode
+from cyphra.store import DatabaseManager
+from research.bench.baselines import (
+    MLKEMOnlyAdapter,
+    PyNaClSealedBoxAdapter,
+    X25519OnlyAdapter,
+)
 
 DEFAULT_SIZES = (1, 256, 4 * 1024, 64 * 1024, 1024 * 1024)
 PERCENTILES = (50.0, 95.0, 99.0)
@@ -60,6 +65,8 @@ def _package_versions() -> dict[str, str | None]:
         "sqlcipher3",
         "websockets",
         "hypothesis",
+        "PyNaCl",
+        "psutil",
     )
     versions: dict[str, str | None] = {}
     for package in packages:
@@ -80,9 +87,13 @@ def _run_text_command(command: list[str]) -> str | None:
 
 def _git_manifest() -> dict[str, Any]:
     commit = _run_text_command(["git", "rev-parse", "HEAD"])
+    describe = _run_text_command(["git", "describe", "--tags", "--always", "--dirty"])
+    tags_at_head = _run_text_command(["git", "tag", "--points-at", "HEAD"])
     status = _run_text_command(["git", "status", "--porcelain"])
     return {
         "git_commit_hash": commit,
+        "git_describe": describe,
+        "git_tags_at_head": tags_at_head.splitlines() if tags_at_head else [],
         "working_tree_dirty_at_start": bool(status),
     }
 
@@ -111,9 +122,16 @@ def machine_manifest() -> dict[str, Any]:
         "cpu_model": _cpu_model(),
         "cpu_count": os.cpu_count(),
         "packages": _package_versions(),
-        "mlkem_backend": "pqcrypto.kem.ml_kem_768 (binding does not expose hardware-acceleration status)",
-        "random_seed_policy": "os.urandom for cryptographic inputs; fixed seed only for bootstrap resampling",
-        "memory_measurement": "Python tracemalloc peak for the dedicated memory microbenchmark; RSS reported separately when available",
+        "mlkem_backend": (
+            "pqcrypto.kem.ml_kem_768 (binding does not expose hardware-acceleration status)"
+        ),
+        "random_seed_policy": (
+            "os.urandom for cryptographic inputs; fixed seed only for bootstrap resampling"
+        ),
+        "memory_measurement": (
+            "process RSS sampled every 100 operations; "
+            "Python tracemalloc peak is recorded separately"
+        ),
     }
 
 
@@ -212,6 +230,8 @@ def _measure_sync(
     }
     if output_size is not None:
         record["output_bytes"] = output_size(last_result)
+        if payload_size_bytes:
+            record["expansion_factor"] = round(record["output_bytes"] / payload_size_bytes, 6)
     return record
 
 
@@ -275,6 +295,7 @@ async def _measure_concurrent_async(
             *(timed(index) for index in range(offset, min(offset + concurrency, warmup)))
         )
     samples_us: list[float] = []
+    throughput_started = time.perf_counter_ns()
     for offset in range(0, operations, concurrency):
         samples_us.extend(
             await asyncio.gather(
@@ -284,6 +305,7 @@ async def _measure_concurrent_async(
                 )
             )
         )
+    throughput_elapsed_seconds = (time.perf_counter_ns() - throughput_started) / 1_000_000_000
     return {
         "benchmark": benchmark,
         "mode": mode,
@@ -292,6 +314,11 @@ async def _measure_concurrent_async(
         "operations": operations,
         "warmup_operations": warmup,
         "concurrency": concurrency,
+        "throughput_messages_per_second": operations / throughput_elapsed_seconds,
+        "throughput_semantics": (
+            "completed submit-and-receive exchanges / operation-phase wall time; "
+            "local loopback with the recorded concurrency"
+        ),
         "latency": _latency_summary(
             samples_us,
             bootstrap_seed=bootstrap_seed,
@@ -303,33 +330,37 @@ async def _measure_concurrent_async(
 
 class _HybridAdapter:
     name = "x25519-mlkem-768-hybrid"
+    context = b"research-benchmark/v2"
 
     def __init__(self) -> None:
-        self.engine = CryptoEngine()
-        self.sender = self.engine.generate_identity()
-        self.recipient = self.engine.generate_identity()
+        self.sender = generate_keypair()
+        self.recipient = generate_keypair()
 
     def generate_identity(self) -> Any:
-        return self.engine.generate_identity()
+        return generate_keypair()
 
-    def encrypt_message(self, payload: bytes) -> EncryptedEnvelope:
-        return self.engine.encrypt_message(
-            self.sender,
-            self.recipient.bundle,
+    def encrypt_message(self, payload: bytes) -> bytes:
+        return seal(
             payload,
-            conversation_id="research-benchmark",
+            recipient=self.recipient.public_bundle(),
+            sender=self.sender,
+            context=self.context,
         )
 
-    def decrypt_message(self, envelope: EncryptedEnvelope) -> bytes:
-        return self.engine.decrypt_message(
-            self.recipient,
+    def decrypt_message(self, envelope: bytes) -> bytes:
+        return open_box(
             envelope,
-            expected_sender=self.sender.bundle,
+            recipient=self.recipient,
+            expected_sender=self.sender.public_bundle(),
+            context=self.context,
         )
 
 
 class _BaselineAdapter:
-    def __init__(self, implementation: X25519OnlyAdapter | MLKEMOnlyAdapter) -> None:
+    def __init__(
+        self,
+        implementation: X25519OnlyAdapter | MLKEMOnlyAdapter | PyNaClSealedBoxAdapter,
+    ) -> None:
         self.implementation = implementation
         self.name = implementation.name
         self.sender = implementation.generate_identity()
@@ -350,12 +381,13 @@ class _BaselineAdapter:
         return self.implementation.decrypt_message(
             self.recipient,
             envelope,
+            expected_sender=self.sender,
             conversation_id="research-benchmark",
         )
 
 
 def _wire_size(value: Any) -> int:
-    return len(value.to_bytes())
+    return len(value) if isinstance(value, bytes) else len(value.to_bytes())
 
 
 def _crypto_benchmarks(
@@ -369,6 +401,7 @@ def _crypto_benchmarks(
     adapters = (
         _BaselineAdapter(X25519OnlyAdapter()),
         _BaselineAdapter(MLKEMOnlyAdapter()),
+        _BaselineAdapter(PyNaClSealedBoxAdapter()),
         _HybridAdapter(),
     )
     records: list[dict[str, Any]] = []
@@ -387,14 +420,16 @@ def _crypto_benchmarks(
             )
         )
         for size_index, size in enumerate(sizes):
-            payload = b"\xA5" * size
+            payload = b"\xa5" * size
             encrypted = adapter.encrypt_message(payload)
             records.append(
                 _measure_sync(
                     benchmark="crypto",
                     mode=adapter.name,
                     operation="encrypt",
-                    callback=lambda payload=payload, adapter=adapter: adapter.encrypt_message(payload),
+                    callback=lambda payload=payload, adapter=adapter: adapter.encrypt_message(
+                        payload
+                    ),
                     operations=operations,
                     warmup=warmup,
                     bootstrap_seed=20_000 + adapter_index * 100 + size_index,
@@ -409,7 +444,9 @@ def _crypto_benchmarks(
                     benchmark="crypto",
                     mode=adapter.name,
                     operation="decrypt",
-                    callback=lambda encrypted=encrypted, adapter=adapter: adapter.decrypt_message(encrypted),
+                    callback=lambda encrypted=encrypted, adapter=adapter: adapter.decrypt_message(
+                        encrypted
+                    ),
                     operations=operations,
                     warmup=warmup,
                     bootstrap_seed=30_000 + adapter_index * 100 + size_index,
@@ -421,6 +458,89 @@ def _crypto_benchmarks(
     return records
 
 
+def _primitive_benchmarks(
+    *,
+    operations: int,
+    warmup: int,
+    bootstrap_replicates: int,
+    bootstrap_resample_size: int,
+) -> list[dict[str, Any]]:
+    backend = default_mlkem_backend()
+    mlkem_public, mlkem_private = backend.generate_keypair()
+    mlkem_ciphertext, _ = backend.encapsulate(mlkem_public)
+    x_private = X25519PrivateKey.generate()
+    x_peer = X25519PrivateKey.generate()
+    signer = Ed25519PrivateKey.generate()
+    signed_data = b"cyphra primitive benchmark v2"
+    signature = signer.sign(signed_data)
+    aead = AESGCM(os.urandom(32))
+    nonce = os.urandom(12)
+    payload = b"\xa5" * 256
+    encrypted_payload = aead.encrypt(nonce, payload, b"primitive-context")
+    identity = generate_keypair()
+    recipient = generate_keypair()
+    wire = seal(
+        payload,
+        recipient=recipient.public_bundle(),
+        sender=identity,
+        context=b"primitive-wire/v2",
+    )
+    encoded_wire = b64encode(wire)
+    shared_secret = os.urandom(64)
+
+    def derive_hkdf() -> bytes:
+        return HKDF(
+            algorithm=hashes.SHA384(),
+            length=32,
+            salt=os.urandom(32),
+            info=b"cyphra primitive benchmark",
+        ).derive(shared_secret)
+
+    callbacks: tuple[tuple[str, Callable[[], Any]], ...] = (
+        ("x25519_keygen", X25519PrivateKey.generate),
+        ("x25519_exchange", lambda: x_private.exchange(x_peer.public_key())),
+        ("mlkem768_keygen", backend.generate_keypair),
+        ("mlkem768_encapsulate", lambda: backend.encapsulate(mlkem_public)),
+        (
+            "mlkem768_decapsulate",
+            lambda: backend.decapsulate(mlkem_private, mlkem_ciphertext),
+        ),
+        ("ed25519_sign", lambda: signer.sign(signed_data)),
+        (
+            "ed25519_verify",
+            lambda: signer.public_key().verify(signature, signed_data),
+        ),
+        (
+            "aes256gcm_encrypt_256_bytes",
+            lambda: aead.encrypt(os.urandom(12), payload, b"primitive-context"),
+        ),
+        (
+            "aes256gcm_decrypt_256_bytes",
+            lambda: aead.decrypt(nonce, encrypted_payload, b"primitive-context"),
+        ),
+        ("hkdf_sha384_64_to_32_bytes", derive_hkdf),
+        ("sealed_box_parse_256_bytes", lambda: SealedBox.from_bytes(wire)),
+        ("sealed_box_serialize_256_bytes", lambda: SealedBox.from_bytes(wire).to_bytes()),
+        ("base64_encode_sealed_box", lambda: b64encode(wire)),
+        ("base64_decode_sealed_box", lambda: b64decode(encoded_wire)),
+    )
+    return [
+        _measure_sync(
+            benchmark="primitive",
+            mode="production-backend",
+            operation=name,
+            callback=callback,
+            operations=operations,
+            warmup=warmup,
+            bootstrap_seed=70_000 + index,
+            bootstrap_replicates=bootstrap_replicates,
+            bootstrap_resample_size=bootstrap_resample_size,
+            payload_size_bytes=256 if "256_bytes" in name else None,
+        )
+        for index, (name, callback) in enumerate(callbacks)
+    ]
+
+
 def _memory_benchmarks(
     *,
     operations: int,
@@ -428,19 +548,27 @@ def _memory_benchmarks(
 ) -> list[dict[str, Any]]:
     import tracemalloc
 
+    import psutil
+
     adapters = (
         _BaselineAdapter(X25519OnlyAdapter()),
         _BaselineAdapter(MLKEMOnlyAdapter()),
+        _BaselineAdapter(PyNaClSealedBoxAdapter()),
         _HybridAdapter(),
     )
-    payload = b"\xA5" * 256
+    payload = b"\xa5" * 256
+    process = psutil.Process()
     records: list[dict[str, Any]] = []
     for adapter in adapters:
         for _ in range(warmup):
             adapter.encrypt_message(payload)
+        baseline_rss = process.memory_info().rss
+        peak_rss = baseline_rss
         tracemalloc.start()
-        for _ in range(operations):
+        for index in range(operations):
             adapter.encrypt_message(payload)
+            if index % 100 == 0:
+                peak_rss = max(peak_rss, process.memory_info().rss)
         current, peak = tracemalloc.get_traced_memory()
         tracemalloc.stop()
         records.append(
@@ -453,6 +581,9 @@ def _memory_benchmarks(
                 "warmup_operations": warmup,
                 "current_traced_bytes": current,
                 "peak_traced_bytes": peak,
+                "rss_before_bytes": baseline_rss,
+                "peak_rss_bytes_sampled": peak_rss,
+                "rss_sampling_interval_operations": 100,
             }
         )
     return records
@@ -474,18 +605,19 @@ async def _websocket_benchmark_async(
         f"ws://127.0.0.1:{broker.bound_port}", allow_insecure=True
     )
     try:
-        engine = CryptoEngine()
-        sender = engine.generate_identity()
-        recipient = engine.generate_identity()
-        await sender_transport.register(sender.identity_id, sender.bundle.to_bytes())
-        await recipient_transport.register(recipient.identity_id, recipient.bundle.to_bytes())
-        payload = b"\xA5" * 256
+        sender = generate_keypair()
+        recipient = generate_keypair()
+        sender_id = sender.public_bundle().identity_id.hex()
+        recipient_id = recipient.public_bundle().identity_id.hex()
+        await sender_transport.register(sender_id, sender.public_bundle().to_bytes())
+        await recipient_transport.register(recipient_id, recipient.public_bundle().to_bytes())
+        payload = b"\xa5" * 256
 
         async def exchange(index: int) -> None:
             packet = RelayPacket(
                 f"benchmark-{index}-{uuid.uuid4().hex}",
-                sender.identity_id,
-                recipient.identity_id,
+                sender_id,
+                recipient_id,
                 payload,
             )
             await sender_transport.submit(packet)
@@ -523,29 +655,31 @@ def _sqlcipher_benchmarks(
     bootstrap_replicates: int,
     bootstrap_resample_size: int,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    engine = CryptoEngine()
-    sender = engine.generate_identity()
-    recipient = engine.generate_identity()
-    envelope = engine.encrypt_message(
-        sender,
-        recipient.bundle,
-        b"\xA5" * 256,
-        conversation_id="research-storage",
-    )
+    sender = generate_keypair()
+    recipient = generate_keypair()
     with tempfile.TemporaryDirectory(prefix="cyphra-bench-") as directory:
         path = Path(directory) / "bench.db"
         database = DatabaseManager.from_passphrase(path, "benchmark passphrase 1234")
         key_material = bytes(database._key_material)
 
-        def new_envelope() -> EncryptedEnvelope:
-            return replace(envelope, message_id=uuid.uuid4().hex)
+        boxes = [
+            seal(
+                b"\xa5" * 256,
+                recipient=recipient.public_bundle(),
+                sender=sender,
+                context=b"research-storage/v2",
+            )
+            for _ in range(operations + warmup)
+        ]
+        box_iterator = iter(boxes)
+        message_id = SealedBox.from_bytes(boxes[0]).message_id
 
         records = [
             _measure_sync(
                 benchmark="sqlcipher",
                 mode="sqlcipher3",
                 operation="insert_envelope",
-                callback=lambda: database.save_envelope(new_envelope(), direction="outgoing"),
+                callback=lambda: database.save_sealed_box(next(box_iterator)),
                 operations=operations,
                 warmup=warmup,
                 bootstrap_seed=50_000,
@@ -557,7 +691,7 @@ def _sqlcipher_benchmarks(
                 benchmark="sqlcipher",
                 mode="sqlcipher3",
                 operation="read_envelope",
-                callback=lambda: database.list_envelopes(limit=1),
+                callback=lambda: database.load_sealed_box(message_id),
                 operations=operations,
                 warmup=warmup,
                 bootstrap_seed=50_001,
@@ -597,7 +731,9 @@ def _sqlcipher_benchmarks(
         )
         artifacts = {
             "database_bytes_after_insert": path.stat().st_size,
-            "salt_bytes": (Path(f"{path}.salt").stat().st_size if Path(f"{path}.salt").exists() else None),
+            "salt_bytes": (
+                Path(f"{path}.salt").stat().st_size if Path(f"{path}.salt").exists() else None
+            ),
             "sidecar_files": sorted(item.name for item in path.parent.glob(f"{path.name}*")),
             "payload_size_bytes": 256,
         }
@@ -656,6 +792,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("--operations must be at least 10000")
     sizes = tuple(args.sizes)
     manifest = machine_manifest()
+    if manifest["working_tree_dirty_at_start"]:
+        raise RuntimeError("benchmark requires a clean Git working tree")
+    if not manifest["git_tags_at_head"]:
+        raise RuntimeError("benchmark requires HEAD to have a Git tag")
     config = {
         "sizes_bytes": list(sizes),
         "operations_per_microbenchmark": args.operations,
@@ -666,6 +806,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "timing_clock": "time.perf_counter_ns",
     }
     records: list[dict[str, Any]] = []
+    print("Benchmark stage: comparative message sealing/opening", flush=True)
     records.extend(
         _crypto_benchmarks(
             sizes=sizes,
@@ -675,7 +816,18 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             bootstrap_resample_size=args.bootstrap_resample_size,
         )
     )
+    print("Benchmark stage: primitive operations", flush=True)
+    records.extend(
+        _primitive_benchmarks(
+            operations=args.operations,
+            warmup=args.warmup,
+            bootstrap_replicates=args.bootstrap_replicates,
+            bootstrap_resample_size=args.bootstrap_resample_size,
+        )
+    )
+    print("Benchmark stage: memory and RSS sampling", flush=True)
     records.extend(_memory_benchmarks(operations=args.operations, warmup=args.warmup))
+    print("Benchmark stage: local WebSocket relay", flush=True)
     records.append(
         _websocket_benchmark(
             operations=args.operations,
@@ -684,6 +836,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             bootstrap_resample_size=args.bootstrap_resample_size,
         )
     )
+    print("Benchmark stage: SQLCipher operations", flush=True)
     sqlcipher_records, sqlcipher_artifacts = _sqlcipher_benchmarks(
         operations=args.operations,
         warmup=args.warmup,
@@ -691,6 +844,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         bootstrap_resample_size=args.bootstrap_resample_size,
     )
     records.extend(sqlcipher_records)
+    print("Benchmark stage: Argon2id derivation", flush=True)
     records.append(
         _argon2_benchmark(
             operations=args.operations,
@@ -699,6 +853,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             bootstrap_resample_size=args.bootstrap_resample_size,
         )
     )
+    print("Benchmark stages complete", flush=True)
     return {
         "schema_version": 1,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -708,9 +863,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "benchmarks": records,
         "limitations": [
             "Single-process local measurements; no claim about network-wide capacity.",
-            "Baseline envelopes are research-only and are not Cyphra wire-compatible.",
+            "Baselines share message API semantics but use separate wire encodings and suites.",
             "The ML-KEM binding does not expose hardware-acceleration information.",
             "SQLCipher storage benchmarks use a 256-byte envelope payload to bound disk use.",
+            "RSS peak is sampled every 100 operations and may miss short-lived allocations.",
         ],
     }
 

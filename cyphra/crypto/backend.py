@@ -95,4 +95,3 @@ def default_mlkem_backend() -> MLKEM768Backend:
     """Construct the mandatory ML-KEM-768 implementation."""
 
     return PqcryptoMLKEM768Backend()
-

@@ -5,14 +5,12 @@ from websockets.asyncio.client import connect
 
 import cyphra
 from cyphra.crypto.engine import CryptoEngine
+from cyphra.examples.messaging.protocol import RelayPacket, frame
+from cyphra.examples.messaging.transports import WebSocketRelayTransport
+from cyphra.examples.messaging.websocket_broker import WebSocketBroker
 from cyphra.exceptions import RecipientUnavailableError
-from cyphra.models import EncryptedEnvelope
-from cyphra.models import b64encode, json_loads
-from cyphra.network.protocol import RelayPacket
-from cyphra.network.protocol import frame
-from cyphra.network.transports import WebSocketRelayTransport
-from cyphra.network.websocket_broker import WebSocketBroker
-from cyphra.storage.database import DatabaseManager
+from cyphra.models import EncryptedEnvelope, b64encode, json_loads
+from cyphra.store import DatabaseManager
 
 
 def _provision(engine: CryptoEngine, database: DatabaseManager):

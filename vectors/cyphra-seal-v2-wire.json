@@ -1,0 +1,22 @@
+{
+  "name": "cyphra-seal-v2-unsigned-wire",
+  "wire_format": "SEAL_MAGIC || u16be(version) || len32(field) for each field in protocol order",
+  "version": 2,
+  "suite_utf8": "CYPHRA-SEAL-X25519-MLKEM-768-AES-256-GCM-ED25519",
+  "fields": {
+    "message_id_hex": "000102030405060708090a0b0c0d0e0f",
+    "sender_identity_id_hex": "",
+    "recipient_identity_id_pattern": {"byte_hex": "11", "repeat": 32},
+    "recipient_key_id_pattern": {"byte_hex": "22", "repeat": 16},
+    "context_hash_pattern": {"byte_hex": "33", "repeat": 32},
+    "sender_signing_public_key_hex": "",
+    "ephemeral_x25519_public_key_pattern": {"byte_hex": "44", "repeat": 32},
+    "mlkem_ciphertext_pattern": {"byte_hex": "55", "repeat": 1088},
+    "kdf_salt_pattern": {"byte_hex": "66", "repeat": 32},
+    "nonce_pattern": {"byte_hex": "77", "repeat": 12},
+    "ciphertext_hex": "76",
+    "signature_hex": ""
+  },
+  "expected_wire_bytes": 1375,
+  "expected_wire_sha256": "6184c965f45dd37cefaab1df4eee329dc2490a93facef6e4e9ee15922e4ad95f"
+}

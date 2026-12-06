@@ -1,6 +1,50 @@
 {
   "components": [
     {
+      "bom-ref": "PyNaCl==1.6.2",
+      "description": "Python binding to the Networking and Cryptography (NaCl) library",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://pynacl.readthedocs.io"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Bug Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/pyca/pynacl/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/pyca/pynacl"
+        },
+        {
+          "comment": "from packaging metadata: Home-page",
+          "type": "website",
+          "url": "https://github.com/pyca/pynacl/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "Apache-2.0"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "name": "License :: OSI Approved :: Apache Software License"
+          }
+        }
+      ],
+      "name": "PyNaCl",
+      "purl": "pkg:pypi/pynacl@1.6.2",
+      "type": "library",
+      "version": "1.6.2"
+    },
+    {
       "bom-ref": "Pygments==2.21.0",
       "description": "Pygments is a syntax highlighting package written in Python.",
       "externalReferences": [
@@ -156,6 +200,34 @@
       "purl": "pkg:pypi/arrow@1.4.0",
       "type": "library",
       "version": "1.4.0"
+    },
+    {
+      "bom-ref": "ast_serialize==0.13.1",
+      "description": "Python bindings for mypy AST serialization",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Issues",
+          "type": "issue-tracker",
+          "url": "https://github.com/mypyc/ast_serialize/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/mypyc/ast_serialize"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ast_serialize",
+      "purl": "pkg:pypi/ast-serialize@0.13.1",
+      "type": "library",
+      "version": "0.13.1"
     },
     {
       "bom-ref": "attrs==26.1.0",
@@ -1245,6 +1317,34 @@
       "version": "1.3.1"
     },
     {
+      "bom-ref": "librt==0.17.0",
+      "description": "Mypyc runtime library",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Issues",
+          "type": "issue-tracker",
+          "url": "https://github.com/mypyc/mypyc/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/mypyc/librt"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "librt",
+      "purl": "pkg:pypi/librt@0.17.0",
+      "type": "library",
+      "version": "0.17.0"
+    },
+    {
       "bom-ref": "license-expression==30.4.4",
       "description": "license-expression is a comprehensive utility library to parse, compare, simplify and normalize license expressions (such as SPDX license expressions) using boolean logic.",
       "externalReferences": [
@@ -1380,6 +1480,72 @@
       "version": "11.1.0"
     },
     {
+      "bom-ref": "mypy==2.3.1",
+      "description": "Optional static typing for Python",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://mypy.readthedocs.io/en/stable/index.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Issues",
+          "type": "issue-tracker",
+          "url": "https://github.com/python/mypy/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Changelog",
+          "type": "release-notes",
+          "url": "https://github.com/python/mypy/blob/master/CHANGELOG.md"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/python/mypy"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://www.mypy-lang.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "mypy",
+      "purl": "pkg:pypi/mypy@2.3.1",
+      "type": "library",
+      "version": "2.3.1"
+    },
+    {
+      "bom-ref": "mypy_extensions==1.2.0",
+      "description": "Type system extensions for programs checked with the mypy type checker.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/python/mypy_extensions"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "mypy_extensions",
+      "purl": "pkg:pypi/mypy-extensions@1.2.0",
+      "type": "library",
+      "version": "1.2.0"
+    },
+    {
       "bom-ref": "nh3==0.3.8",
       "description": "Python binding to Ammonia HTML sanitizer Rust crate",
       "externalReferences": [
@@ -1450,6 +1616,44 @@
       "purl": "pkg:pypi/packaging@26.4",
       "type": "library",
       "version": "26.4"
+    },
+    {
+      "bom-ref": "pathspec==1.1.1",
+      "description": "Utility library for gitignore style pattern matching of file paths.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://python-path-specification.readthedocs.io/en/latest/index.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Issue Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/cpburnz/python-pathspec/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Source Code",
+          "type": "other",
+          "url": "https://github.com/cpburnz/python-pathspec"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Change Log",
+          "type": "release-notes",
+          "url": "https://python-path-specification.readthedocs.io/en/latest/changes.html"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "name": "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"
+          }
+        }
+      ],
+      "name": "pathspec",
+      "purl": "pkg:pypi/pathspec@1.1.1",
+      "type": "library",
+      "version": "1.1.1"
     },
     {
       "bom-ref": "pip==26.3",
@@ -1631,6 +1835,29 @@
       "purl": "pkg:pypi/prettytable@3.18.0",
       "type": "library",
       "version": "3.18.0"
+    },
+    {
+      "bom-ref": "psutil==7.2.2",
+      "description": "Cross-platform lib for process and system monitoring.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata: Home-page",
+          "type": "website",
+          "url": "https://github.com/giampaolo/psutil"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "psutil",
+      "purl": "pkg:pypi/psutil@7.2.2",
+      "type": "library",
+      "version": "7.2.2"
     },
     {
       "bom-ref": "py-serializable==2.2.0",
@@ -2232,6 +2459,44 @@
       "version": "0.30.0"
     },
     {
+      "bom-ref": "ruff==0.16.0",
+      "description": "An extremely fast Python linter and code formatter, written in Rust.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://docs.astral.sh/ruff/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Changelog",
+          "type": "release-notes",
+          "url": "https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/astral-sh/ruff"
+        },
+        {
+          "comment": "from packaging metadata: Home-page",
+          "type": "website",
+          "url": "https://docs.astral.sh/ruff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ruff",
+      "purl": "pkg:pypi/ruff@0.16.0",
+      "type": "library",
+      "version": "0.16.0"
+    },
+    {
       "bom-ref": "setuptools==57.4.0",
       "description": "Easily download, build, install, upgrade, and uninstall Python packages",
       "externalReferences": [
@@ -2664,6 +2929,14 @@
   ],
   "dependencies": [
     {
+      "dependsOn": [
+        "cffi==2.1.1",
+        "hypothesis==6.112.1",
+        "pytest==9.1.1"
+      ],
+      "ref": "PyNaCl==1.6.2"
+    },
+    {
       "ref": "Pygments==2.21.0"
     },
     {
@@ -2685,6 +2958,9 @@
         "tzdata==2026.6"
       ],
       "ref": "arrow==1.4.0"
+    },
+    {
+      "ref": "ast_serialize==0.13.1"
     },
     {
       "ref": "attrs==26.1.0"
@@ -2794,7 +3070,9 @@
     {
       "dependsOn": [
         "build==1.6.1",
+        "mypy==2.3.1",
         "pytest==9.1.1",
+        "ruff==0.16.0",
         "urllib3==2.8.0"
       ],
       "ref": "id==1.6.1"
@@ -2802,7 +3080,9 @@
     {
       "dependsOn": [
         "hypothesis==6.112.1",
-        "pytest==9.1.1"
+        "mypy==2.3.1",
+        "pytest==9.1.1",
+        "ruff==0.16.0"
       ],
       "ref": "idna==3.21"
     },
@@ -2887,8 +3167,15 @@
     },
     {
       "dependsOn": [
+        "mypy_extensions==1.2.0"
+      ],
+      "ref": "librt==0.17.0"
+    },
+    {
+      "dependsOn": [
         "boolean.py==5.0",
         "pytest==9.1.1",
+        "ruff==0.16.0",
         "twine==7.0.0"
       ],
       "ref": "license-expression==30.4.4"
@@ -2899,6 +3186,7 @@
     {
       "dependsOn": [
         "mdurl==0.1.2",
+        "psutil==7.2.2",
         "pytest==9.1.1",
         "requests==2.34.2"
       ],
@@ -2911,10 +3199,29 @@
       "ref": "more-itertools==11.1.0"
     },
     {
+      "dependsOn": [
+        "ast_serialize==0.13.1",
+        "librt==0.17.0",
+        "lxml==6.2.1",
+        "mypy_extensions==1.2.0",
+        "pathspec==1.1.1",
+        "pip==26.3",
+        "psutil==7.2.2",
+        "setuptools==57.4.0",
+        "tomli==2.5.0",
+        "typing_extensions==4.16.0"
+      ],
+      "ref": "mypy==2.3.1"
+    },
+    {
+      "ref": "mypy_extensions==1.2.0"
+    },
+    {
       "ref": "nh3==0.3.8"
     },
     {
       "dependsOn": [
+        "mypy==2.3.1",
         "pytest==9.1.1",
         "setuptools==57.4.0"
       ],
@@ -2925,8 +3232,16 @@
     },
     {
       "dependsOn": [
+        "typing_extensions==4.16.0"
+      ],
+      "ref": "pathspec==1.1.1"
+    },
+    {
+      "dependsOn": [
         "docutils==0.23.1",
+        "mypy==2.3.1",
         "prettytable==3.18.0",
+        "ruff==0.16.0",
         "tomli==2.5.0"
       ],
       "ref": "pip-licenses==5.5.5"
@@ -2960,6 +3275,17 @@
         "wcwidth==0.9.6"
       ],
       "ref": "prettytable==3.18.0"
+    },
+    {
+      "dependsOn": [
+        "packaging==26.4",
+        "pytest==9.1.1",
+        "requests==2.34.2",
+        "ruff==0.16.0",
+        "setuptools==57.4.0",
+        "twine==7.0.0"
+      ],
+      "ref": "psutil==7.2.2"
     },
     {
       "dependsOn": [
@@ -3070,16 +3396,20 @@
     },
     {
       "dependsOn": [
+        "PyNaCl==1.6.2",
         "argon2-cffi==25.1.0",
         "build==1.6.1",
         "certifi==2026.11.20",
         "cryptography==51.0.1",
         "cyclonedx-bom==9.0.2",
         "hypothesis==6.112.1",
+        "mypy==2.3.1",
         "pip-licenses==5.5.5",
         "pqcrypto==1.0.0",
+        "psutil==7.2.2",
         "pytest-asyncio==1.4.0",
         "pytest==9.1.1",
+        "ruff==0.16.0",
         "sqlcipher3==0.6.5",
         "twine==7.0.0",
         "websockets==16.1.1"
@@ -3088,6 +3418,9 @@
     },
     {
       "ref": "rpds-py==0.30.0"
+    },
+    {
+      "ref": "ruff==0.16.0"
     },
     {
       "dependsOn": [
@@ -3129,6 +3462,9 @@
       "ref": "tzdata==2026.6"
     },
     {
+      "dependsOn": [
+        "mypy==2.3.1"
+      ],
       "ref": "uri-template==1.3.0"
     },
     {
@@ -3155,7 +3491,7 @@
   "metadata": {
     "component": {
       "bom-ref": "root-component",
-      "description": "Hybrid post-quantum, relay-blind messaging SDK",
+      "description": "Misuse-resistant hybrid cryptography toolkit",
       "externalReferences": [
         {
           "comment": "from pyproject urls: Issues",
@@ -3174,8 +3510,8 @@
         }
       ],
       "name": "cyphra",
-      "type": "application",
-      "version": "0.3.1"
+      "type": "library",
+      "version": "0.4.0"
     },
     "properties": [
       {

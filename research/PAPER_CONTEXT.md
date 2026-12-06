@@ -1,112 +1,85 @@
-# Paper context snapshot: Cyphra SDK
+# Paper context snapshot: Cyphra SDK 0.4.0
 
-Snapshot date: 5 December 2026
-
-This file is the paper-facing source of truth for the current repository state. It supersedes earlier descriptions that presented Cyphra as a terminal chat application or as a `CyphraClient`-centered system.
+Snapshot date: 6 December 2026. This document is the paper-facing source of truth for implementation, evidence, measured results, and limitations. Update it whenever the source or experiment artifacts change.
 
 ## Release and validation state
 
-- Package: `cyphra`, version `0.3.1`.
-- Automated validation: `57 passed` with pytest, including mutation, parser, replay, relay-spoof, SQLCipher, Hypothesis, and RFC/NIST/independent KAT coverage.
-- Clean locked Python 3.10 environment: `57 passed` after pinning the test-tool versions in [`requirements.lock`](../requirements.lock).
-- Benchmark artifacts: the harness and analysis live under [`research/bench/`](bench/); the generated macOS/Python 3.10 raw JSON, manifest, Markdown table, and SVG are under [`results/`](../results/). Every benchmark record contains 10,000 operations after 100 warmups across the five configured payload sizes where a payload size applies; the WebSocket record uses concurrency 32.
-- Release artifacts: `dist/cyphra-0.3.1-py3-none-any.whl` and `dist/cyphra-0.3.1.tar.gz` were rebuilt and passed `twine check`.
-- Release publication status: `twine upload --non-interactive` was attempted for both 0.3.1 artifacts and failed because no PyPI API-token credential was available (`Credential not found for API token`). No PyPI URL exists yet; credentials must be supplied before retrying. Credentials are intentionally never stored in the repository.
-- No formal security proof, independent cryptographic audit, or production deployment study exists. The paper must not invent or imply those results.
+- Package version: `0.4.0`; public API is SDK-first. The terminal messaging client was removed; optional relay and transport examples are isolated under `cyphra.examples.messaging`.
+- Local validation on Python 3.10 from the pinned `requirements.lock` plus the declared `[dev,research]` extras: 75 tests passed, strict mypy passed for `cyphra`, Ruff lint/format passed, and `pip check` reported no broken requirements.
+- Wheel and source distribution built as `cyphra-0.4.0-py3-none-any.whl` and `cyphra-0.4.0.tar.gz`; both passed `twine check`.
+- CI is configured for Linux and macOS with Python 3.10–3.13. The remote matrix has not run yet; local validation is Python 3.10 on macOS only.
+- The benchmark component smoke run exercised the four message adapters, primitives, RSS sampler, WebSocket relay, and SQLCipher path with two timed iterations. This verifies harness paths only and is not a performance result.
+- Saved final local validation output is in [`research/artifacts/pytest-python310.txt`](artifacts/pytest-python310.txt); Hypothesis generated 340 passing examples across four property tests as recorded in [`pytest-hypothesis-stats.txt`](artifacts/pytest-hypothesis-stats.txt). The misuse-study LOC, byte, and decision counts are saved in [`misuse-study-loc.txt`](artifacts/misuse-study-loc.txt).
+- The required clean-tag 10,000-operation benchmark has not yet been run. No 0.4.0 performance value is available for the paper until raw JSON and its machine manifest are generated from a clean tag.
+- The SBOM and dependency license report were generated from the Python 3.10 `[dev,research]` environment. The Cyphra package license remains `UNKNOWN`: the repository has no license file or declared license metadata. No license has been selected or inferred.
+- No formal security proof, independent cryptographic audit, multi-machine performance study, or production deployment study exists.
 
 ## What is shipped
 
-The public SDK surface is deliberately component-based:
+### Core toolkit
 
-- `CryptoEngine`: identity generation, signed public bundles, fingerprints, hybrid encryption/decryption, signature checks, timestamp checks, and envelope validation.
-- `DatabaseManager`: Argon2id-derived SQLCipher storage for private identity material, trusted public bundles, and encrypted envelopes.
-- `EncryptedEnvelope`, `PreKeyBundle`, `PrivateIdentityMaterial`, and `RelayPacket`: typed canonical protocol values.
-- `RelayTransport`: async transport protocol.
-- `HttpRelayTransport`: HTTPS polling adapter for the optional Vercel-style relay.
-- `WebSocketRelayTransport`: WebSocket adapter for the local/deployed broker.
-- `WebSocketBroker`: optional TLS-by-default opaque relay implementation.
-- `cyphra-server`: optional local broker command.
+- `cyphra.kem`: mandatory hybrid X25519 + ML-KEM-768 key establishment and transcript-bound key derivation; no classical-only public fallback.
+- `cyphra.kdf`: HKDF-SHA384, length-prefixed transcript encoding, context validation, and bounded Argon2id parameters (default 64 MiB, 3 iterations, parallelism 2).
+- `cyphra.aead`: AES-256-GCM wrapper.
+- `cyphra.sign`: context-separated Ed25519 signing. Ed25519 remains a classical authentication algorithm.
+- `cyphra.seal`: v2 signed public bundles, `generate_keypair`, signed `seal`/`open`, a separate anonymous `seal_anonymous`/`open_anonymous` path, strict typed binary parsing, and required expected sender/context checks.
+- `cyphra.store`: SQLCipher format version 2, Argon2id-backed database opening, private-keypair persistence and consistency checks, fingerprint-approved v2 public-bundle storage, sealed-box persistence, duplicate message-ID rejection, and rekey/passphrase rotation.
+- `cyphra.experimental`: Ed25519 + ML-DSA-65 hybrid signer, deliberately outside the default wire protocol.
 
-The interactive terminal chat application, `CyphraClient`, and old `*BrokerClient` classes are removed. The integrating application owns UI, plaintext lifecycle, identity provisioning policy, key rotation policy, and product behavior.
+### Optional example networking
+
+`cyphra.examples.messaging` contains opaque relay packet framing, transport contracts, HTTP/WebSocket adapters, and a WebSocket broker. The WebSocket broker routes directly to connected recipients; it tracks live sockets and a process-local public-bundle directory but does not queue or persist payloads. Optional HTTP handlers use process-local polling state. Both relay modes expose routing metadata, timing, sizes, and public bundles.
 
 ## Current protocol implementation
 
-### Identity and trust
+For each signed v2 message, the sender creates a fresh ephemeral X25519 key and ML-KEM-768 encapsulation, combines both secrets through a domain-separated HKDF-SHA384 transcript, encrypts with AES-256-GCM, and signs the canonical unsigned box with Ed25519. The transcript binds version, suite, ephemeral X25519 public key, ML-KEM ciphertext, recipient public keys, sender/recipient IDs, and application context. The v2 wire fields and exact transcript are specified in [`docs/PROTOCOL.md`](../docs/PROTOCOL.md), with fixed vectors in [`vectors/`](../vectors/).
 
-- X25519 static identity key for the classical key-agreement component.
-- ML-KEM-768 public/private keypair for the post-quantum KEM component.
-- Ed25519 signing key for current bundle and envelope authentication.
-- Signed `PreKeyBundle` with identity and key identifiers derived from public-key material.
-- SHA-256 fingerprint intended for out-of-band contact verification.
+`open` requires a caller-supplied trusted sender bundle and matching context. Anonymous opening does not establish a sender identity. Opening itself does not maintain replay state; SQLCipher store duplicate detection applies only to stored message IDs and local state.
 
-### Message encryption
+The database stores v2 keypairs, fingerprint-approved public bundles, and sealed boxes inside SQLCipher. The random Argon2id salt is stored beside the database. Argon2id settings are application-managed, not a self-describing database header.
 
-For each envelope, the sender creates:
+## Evidence categories
 
-1. a fresh ephemeral X25519 key and shared secret with the recipient's static X25519 public key;
-2. a fresh ML-KEM-768 encapsulation and shared secret against the recipient's ML-KEM public key;
-3. a domain-separated HKDF-SHA384 derivation over both shared secrets;
-4. AES-256-GCM encryption with a fresh salt and nonce;
-5. an Ed25519 signature over the canonical envelope.
+### 1. Implemented and tested
 
-There is no classical-only downgrade path in the default SDK. The relay packet contains routing metadata and an opaque serialized envelope; the relay is not given plaintext, private keys, or derived message keys.
+- Hybrid KEM round-trip, exact HKDF vector checked by an independent HMAC implementation, and KDF changes for every variable transcript field.
+- Ed25519 context separation, hybrid ML-DSA experimental verification, AES-256-GCM wrapper behavior, signed-bundle and sealed-box round trips.
+- Required expected sender, separate anonymous API, application-context mismatch, recipient binding, strict v2 parser, wire vector, all-byte/bit-class mutation rejection, and Hypothesis properties.
+- Noncanonical, all-zero, and low-order X25519 input handling in the core KEM.
+- SQLCipher database opening, private keypair restore/match validation, approved-bundle fingerprint check, sealed-box persistence, duplicate-message rejection, format version, passphrase rotation, and wrong-key failure.
+- Core package import isolation from example networking and store modules.
+- Existing legacy v1 API compatibility tests. Legacy exports emit deprecation warnings and are migration-only.
 
-### Local persistence
+The 75 passing local tests are implementation evidence, not a security proof or audit. The full CI matrix remains pending.
 
-SQLCipher protects the local database using a 32-byte key derived from the passphrase with Argon2id. Persisted records contain identity material, trusted bundles, and serialized encrypted envelopes. There is no plaintext message column or plaintext persistence API.
+### 2. Implemented but not yet measured
 
-### Relay behavior
+- 0.4.0 encryption/decryption, primitive, SQLCipher, Argon2id, RSS, and WebSocket benchmark harness. It requires a clean tagged commit, 10,000 timed operations after 100 warmups, and records the tag, commit, machine, Python, and dependency versions.
+- Baselines expose the same benchmark encrypt/decrypt call shape: X25519-only, ML-KEM-768-only, PyNaCl SealedBox + Ed25519, and Cyphra hybrid. They have distinct wire formats and cryptographic constructions; comparisons are systems measurements, not claims of equivalent security.
+- One local macOS/Python 3.10 full run and the second independent machine run are pending. Cross-machine trends must not be stated without both raw artifacts.
+- The misuse-study snippets and code-derived line counts exist, but no controlled developer study has been run. LOC is descriptive, not a security or usability metric.
 
-- `WebSocketBroker` keeps live socket references and an in-memory public-bundle directory. It does not parse `EncryptedEnvelope` and does not persist or queue message payloads. TLS is required unless local development explicitly opts into `ws://`.
-- `api/` contains optional HTTP relay handlers. They forward opaque packets through process-memory polling queues; this state is transient and not reliable across serverless instances. This path is relay-blind to message content, but it is not durable delivery and should not be described as a fully stateless deployment.
+### 3. Proposed research extensions
 
-## Evidence currently available
+- Signed, expiring one-time X25519/ML-KEM prekeys with atomic consumption and replay policy.
+- A ratcheting session layer and explicit endpoint/device compromise model.
+- Post-quantum or hybrid identity authentication using ML-DSA, with independent review before changing the default.
+- Multi-machine benchmark replication, an ARM device run, side-channel review, and external protocol/implementation audit.
+- A controlled misuse/usability study only after study design and applicable ethics review.
 
-The 57-test suite covers:
+### 4. Explicitly out of scope for 0.4.0
 
-- hybrid ML-KEM/X25519 round-trip and canonical encoding;
-- transcript-bound HKDF-SHA384, including every `info` field;
-- bundle/envelope signature, sender binding, key commitment, and tamper rejection;
-- low-order/non-canonical X25519 inputs, wrong recipients, rotated keys, substituted bundles, and sender spoofing;
-- duplicate, stale, and future-message rejection;
-- malformed base64/JSON/types, size limits, and parser properties;
-- SQLCipher persistence, reopen, wrong-key failure, sidecar/log leakage checks, and duplicate-message rejection;
-- opaque WebSocket relay forwarding, no offline queue, and relay payload opacity;
-- RFC 7748 X25519, RFC 8032 Ed25519, NIST AES-256-GCM, independent HKDF-SHA384, and ML-KEM-768 behavior checks;
-- Hypothesis round-trip and parser robustness properties.
+- Signal equivalence, Double Ratchet, asynchronous forward secrecy, or forward secrecy after static recipient-key compromise.
+- Post-quantum signatures or authentication; Ed25519 is classical and the experimental signer is not in the default protocol.
+- Metadata privacy, anonymity, traffic-analysis resistance, guaranteed delivery, global replay prevention, groups, synchronized devices, account recovery, revocation, or hardware-backed keys.
+- Formal verification, FIPS validation, independent security audit, and production-readiness claims.
 
-This is implementation and measurement evidence, not a security proof or audit. The benchmark result is one machine-specific observation; it must not be generalized without additional runs.
+## Claim boundary and motivation
 
-## Paper-safe claims
+Cyphra is a Python reference SDK for a PQ/T hybrid sealed-message construction. The opaque relay path does not require access to message plaintext or private keys, assuming trusted endpoint keys and uncompromised endpoints. Do not claim a formal proof of information-theoretic or cryptographic knowledge properties. Do not infer that NIST standardization validates the protocol or the full implementation.
 
-The current implementation supports the following carefully scoped statements:
-
-- Cyphra is a Python SDK reference implementation of a PQ/T hybrid message-envelope construction using X25519 and ML-KEM-768.
-- It separates cryptographic execution, encrypted local persistence, relay transport, and relay routing through OOSD boundaries.
-- Its relay path can forward opaque message payloads without access to message plaintext under the stated endpoint/key assumptions.
-- It provides reproducible tests, benchmark scripts, machine-readable results, and package artifacts.
-
-Do not state that Cyphra is Signal-equivalent, formally proven, FIPS-validated, independently reviewed, anonymous, or production-ready.
-
-## Known security and research gaps
-
-- No signed one-time X25519/ML-KEM prekey inventory.
-- No Double Ratchet or equivalent session-ratcheting layer.
-- No claim of forward secrecy after compromise of static recipient KEM material.
-- Ed25519 authentication is classical, so the current protocol does not provide post-quantum authentication.
-- No group messaging, multi-device synchronization, recovery, revocation, hardware-backed key storage, or metadata privacy.
-- No formal protocol model, comprehensive fuzzing campaign, side-channel analysis, or independent cryptographic review.
-- The current release has no asynchronous one-time prekey lifecycle, no ratchet, and no post-quantum authentication; the benchmark does not change those protocol boundaries.
-
-The paper should frame these gaps as the evaluation boundary and research agenda, not hide them as implementation details. The next defensible contribution is a reproducible measurement and lifecycle study; stronger claims require prekeys, ratcheting, rotation semantics, and evidence.
+The attached social-media claim that a frontier lab cracked RSA-2048 is unverified and must not appear as fact or as a research premise. Frame motivation as future cryptanalytic risk and harvest-now-decrypt-later exposure, with citations and assumptions.
 
 ## Synchronization rule
 
-When the implementation changes, update this snapshot before editing the paper. Every paper claim should map to one of these categories:
-
-1. implemented and tested;
-2. implemented but not yet measured;
-3. proposed research extension; or
-4. explicitly out of scope.
-
-Never promote a category 2 or 3 statement into a result without a committed experiment artifact and recorded environment. Keep the exact HKDF transcript synchronized with [`docs/PROTOCOL.md`](../docs/PROTOCOL.md).
+Every paper statement must map to one of the four evidence categories above. Do not promote unmeasured or proposed work into a result. Update this snapshot and [`CONFERENCE_RESEARCH_PLAN.md`](CONFERENCE_RESEARCH_PLAN.md) before revising the paper. Keep the v2 transcript synchronized with [`docs/PROTOCOL.md`](../docs/PROTOCOL.md).
