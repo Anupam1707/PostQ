@@ -1,6 +1,6 @@
-Cyphra 0.4.0 release upload check
+Cyphra 0.4.0 release upload status
 
 Twine check: wheel and source distribution passed.
 Upload command: python -m twine upload --non-interactive <wheel> <sdist>
-Result: not uploaded. Twine returned: "NonInteractive: Credential not found for API token."
-No PyPI release was created.
+This workspace attempt stopped before upload. Twine returned: "NonInteractive: Credential not found for API token."
+The user subsequently confirmed the 0.4.0 upload is complete; release status follows that confirmation.
