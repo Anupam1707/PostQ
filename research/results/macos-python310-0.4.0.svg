@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500">
+<rect width="100%" height="100%" fill="white"/>
+<text x="90" y="28" font-family="sans-serif" font-size="18" fill="#111827">Encryption p50 latency</text>
+<text x="450" y="492" text-anchor="middle" font-family="sans-serif" font-size="12">Payload bytes (log2 scale)</text>
+<text x="18" y="260" transform="rotate(-90 18 260)" text-anchor="middle" font-family="sans-serif" font-size="12">microseconds</text>
+<line x1="90" y1="450.00" x2="870" y2="450.00" stroke="#e5e7eb"/>
+<text x="82" y="454.00" text-anchor="end" font-family="sans-serif" font-size="10">0</text>
+<line x1="90" y1="350.00" x2="870" y2="350.00" stroke="#e5e7eb"/>
+<text x="82" y="354.00" text-anchor="end" font-family="sans-serif" font-size="10">3388</text>
+<line x1="90" y1="250.00" x2="870" y2="250.00" stroke="#e5e7eb"/>
+<text x="82" y="254.00" text-anchor="end" font-family="sans-serif" font-size="10">6775</text>
+<line x1="90" y1="150.00" x2="870" y2="150.00" stroke="#e5e7eb"/>
+<text x="82" y="154.00" text-anchor="end" font-family="sans-serif" font-size="10">10163</text>
+<line x1="90" y1="50.00" x2="870" y2="50.00" stroke="#e5e7eb"/>
+<text x="82" y="54.00" text-anchor="end" font-family="sans-serif" font-size="10">13551</text>
+<text x="90.00" y="455" text-anchor="middle" font-family="sans-serif" font-size="10">1</text>
+<text x="402.00" y="455" text-anchor="middle" font-family="sans-serif" font-size="10">256</text>
+<text x="558.00" y="455" text-anchor="middle" font-family="sans-serif" font-size="10">4096</text>
+<text x="714.00" y="455" text-anchor="middle" font-family="sans-serif" font-size="10">65536</text>
+<text x="870.00" y="455" text-anchor="middle" font-family="sans-serif" font-size="10">1048576</text>
+<polyline points="90.00,448.46 402.00,448.45 558.00,448.30 714.00,445.77 870.00,410.20" fill="none" stroke="#2563eb" stroke-width="2"/>
+<text x="90" y="470" font-family="sans-serif" font-size="11" fill="#2563eb">mlkem-768-only</text>
+<polyline points="90.00,435.28 402.00,435.18 558.00,433.81 714.00,410.71 870.00,50.00" fill="none" stroke="#dc2626" stroke-width="2"/>
+<text x="280" y="470" font-family="sans-serif" font-size="11" fill="#dc2626">pynacl-sealedbox-ed25519</text>
+<polyline points="90.00,445.31 402.00,445.30 558.00,445.14 714.00,442.40 870.00,403.94" fill="none" stroke="#059669" stroke-width="2"/>
+<text x="470" y="470" font-family="sans-serif" font-size="11" fill="#059669">x25519-mlkem-768-hybrid</text>
+<polyline points="90.00,448.43 402.00,448.42 558.00,448.27 714.00,446.17 870.00,410.66" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<text x="660" y="470" font-family="sans-serif" font-size="11" fill="#7c3aed">x25519-only</text>
+</svg>

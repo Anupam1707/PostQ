@@ -1,0 +1,411 @@
+{
+  "commit": "8b0ca813d7fd2bca6c0edb100271f09ff6ad6481",
+  "tag": [
+    "v0.4.0-rc.1"
+  ],
+  "clean": true,
+  "generated_at_utc": "2026-12-06T11:38:53.638604+00:00",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.10.0",
+  "packages": {
+    "cyphra": "0.4.0",
+    "argon2-cffi": "25.1.0",
+    "certifi": "2026.11.20",
+    "cryptography": "51.0.1",
+    "pqcrypto": "1.0.0",
+    "sqlcipher3": "0.6.5",
+    "websockets": "16.1.1",
+    "hypothesis": "6.112.1",
+    "PyNaCl": "1.6.2",
+    "psutil": "7.2.2"
+  },
+  "config": {
+    "sizes_bytes": [
+      1,
+      256,
+      4096,
+      65536,
+      1048576
+    ],
+    "operations_per_microbenchmark": 10000,
+    "warmup_operations": 100,
+    "bootstrap_replicates": 200,
+    "bootstrap_resample_size": 1024,
+    "bootstrap_confidence": 0.95,
+    "timing_clock": "time.perf_counter_ns"
+  },
+  "benchmark_count": 68,
+  "crypto": [
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-only",
+      "operation": "encrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "output_bytes": 510,
+      "expansion_factor": 1.992188,
+      "p50_us": 53.667,
+      "p95_us": 54.96,
+      "p99_us": 62.126,
+      "p50_ci95_us": [
+        53.625,
+        53.667
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-only",
+      "operation": "decrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "p50_us": 53.875,
+      "p95_us": 55.585,
+      "p99_us": 63.333,
+      "p50_ci95_us": [
+        53.875,
+        53.875
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-only",
+      "operation": "encrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "output_bytes": 1048830,
+      "expansion_factor": 1.000242,
+      "p50_us": 1332.625,
+      "p95_us": 1369.794,
+      "p99_us": 1395.542,
+      "p50_ci95_us": [
+        1331.349,
+        1333.899
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-only",
+      "operation": "decrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "p50_us": 761.25,
+      "p95_us": 792.375,
+      "p99_us": 811.333,
+      "p50_ci95_us": [
+        760.289,
+        762.44
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "mlkem-768-only",
+      "operation": "encrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "output_bytes": 1566,
+      "expansion_factor": 6.117188,
+      "p50_us": 52.667,
+      "p95_us": 54.877,
+      "p99_us": 61.917,
+      "p50_ci95_us": [
+        52.625,
+        52.791
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "mlkem-768-only",
+      "operation": "decrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "p50_us": 73.834,
+      "p95_us": 76.709,
+      "p99_us": 84.376,
+      "p50_ci95_us": [
+        73.833,
+        73.875
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "mlkem-768-only",
+      "operation": "encrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "output_bytes": 1049886,
+      "expansion_factor": 1.001249,
+      "p50_us": 1348.25,
+      "p95_us": 1386.792,
+      "p99_us": 1405.294,
+      "p50_ci95_us": [
+        1346.746,
+        1349.606
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "mlkem-768-only",
+      "operation": "decrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "p50_us": 790.166,
+      "p95_us": 820.541,
+      "p99_us": 838.752,
+      "p50_ci95_us": [
+        788.603,
+        791.958
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "pynacl-sealedbox-ed25519",
+      "operation": "encrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "output_bytes": 466,
+      "expansion_factor": 1.820312,
+      "p50_us": 501.917,
+      "p95_us": 523.916,
+      "p99_us": 534.334,
+      "p50_ci95_us": [
+        501.792,
+        502.083
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "pynacl-sealedbox-ed25519",
+      "operation": "decrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "p50_us": 400.833,
+      "p95_us": 415.792,
+      "p99_us": 425.668,
+      "p50_ci95_us": [
+        400.687,
+        401.418
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "pynacl-sealedbox-ed25519",
+      "operation": "encrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "output_bytes": 1048786,
+      "expansion_factor": 1.0002,
+      "p50_us": 13550.98,
+      "p95_us": 13758.086,
+      "p99_us": 14209.351,
+      "p50_ci95_us": [
+        13542.807,
+        13559.907
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "pynacl-sealedbox-ed25519",
+      "operation": "decrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "p50_us": 12887.375,
+      "p95_us": 13083.045,
+      "p99_us": 13260.375,
+      "p50_ci95_us": [
+        12879.999,
+        12895.522
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-mlkem-768-hybrid",
+      "operation": "encrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "output_bytes": 1774,
+      "expansion_factor": 6.929688,
+      "p50_us": 159.25,
+      "p95_us": 165.25,
+      "p99_us": 178.084,
+      "p50_ci95_us": [
+        159.208,
+        159.292
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-mlkem-768-hybrid",
+      "operation": "decrypt",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "p50_us": 175.375,
+      "p95_us": 185.458,
+      "p99_us": 197.833,
+      "p50_ci95_us": [
+        175.333,
+        175.458
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-mlkem-768-hybrid",
+      "operation": "encrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "output_bytes": 1050094,
+      "expansion_factor": 1.001448,
+      "p50_us": 1560.5,
+      "p95_us": 1634.625,
+      "p99_us": 1666.085,
+      "p50_ci95_us": [
+        1558.875,
+        1562.106
+      ]
+    },
+    {
+      "benchmark": "crypto",
+      "mode": "x25519-mlkem-768-hybrid",
+      "operation": "decrypt",
+      "payload_size_bytes": 1048576,
+      "operations": 10000,
+      "p50_us": 1015.875,
+      "p95_us": 1079.131,
+      "p99_us": 1149.921,
+      "p50_ci95_us": [
+        1014.061,
+        1017.439
+      ]
+    }
+  ],
+  "other": [
+    {
+      "benchmark": "transport",
+      "mode": "websocket-broker-opaque-relay",
+      "operation": "concurrent_submit_and_receive",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "throughput_messages_per_second": 12828.31534728476,
+      "p50_us": 2056.501,
+      "p95_us": 2295.177,
+      "p99_us": 2406.598,
+      "p50_ci95_us": [
+        2040.843,
+        2070.96
+      ]
+    },
+    {
+      "benchmark": "sqlcipher",
+      "mode": "sqlcipher3",
+      "operation": "insert_envelope",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "p50_us": 75.458,
+      "p95_us": 104.936,
+      "p99_us": 122.711,
+      "p50_ci95_us": [
+        74.687,
+        75.688
+      ]
+    },
+    {
+      "benchmark": "sqlcipher",
+      "mode": "sqlcipher3",
+      "operation": "read_envelope",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "p50_us": 3.917,
+      "p95_us": 5.167,
+      "p99_us": 5.75,
+      "p50_ci95_us": [
+        3.917,
+        3.958
+      ]
+    },
+    {
+      "benchmark": "sqlcipher",
+      "mode": "sqlcipher3",
+      "operation": "reopen_close_raw_key",
+      "payload_size_bytes": null,
+      "operations": 10000,
+      "p50_us": 816.625,
+      "p95_us": 1029.517,
+      "p99_us": 1294.665,
+      "p50_ci95_us": [
+        814.158,
+        819.553
+      ]
+    },
+    {
+      "benchmark": "sqlcipher",
+      "mode": "sqlcipher3",
+      "operation": "wrong_key_failure",
+      "payload_size_bytes": null,
+      "operations": 10000,
+      "p50_us": 239.0,
+      "p95_us": 253.916,
+      "p99_us": 271.67,
+      "p50_ci95_us": [
+        238.559,
+        239.459
+      ]
+    },
+    {
+      "benchmark": "argon2",
+      "mode": "argon2id-64MiB-t3-p2",
+      "operation": "derive_32_byte_sqlcipher_key",
+      "payload_size_bytes": null,
+      "operations": 10000,
+      "p50_us": 74480.521,
+      "p95_us": 82172.65,
+      "p99_us": 123924.006,
+      "p50_ci95_us": [
+        74359.216,
+        74596.898
+      ]
+    }
+  ],
+  "memory": [
+    {
+      "mode": "x25519-only",
+      "operation": "encrypt_peak_tracemalloc",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "peak_rss_bytes_sampled": 111853568,
+      "current_traced_bytes": 1096,
+      "peak_traced_bytes": 3529,
+      "rss_before_bytes": 111837184
+    },
+    {
+      "mode": "mlkem-768-only",
+      "operation": "encrypt_peak_tracemalloc",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "peak_rss_bytes_sampled": 111853568,
+      "current_traced_bytes": 28,
+      "peak_traced_bytes": 5589,
+      "rss_before_bytes": 111853568
+    },
+    {
+      "mode": "pynacl-sealedbox-ed25519",
+      "operation": "encrypt_peak_tracemalloc",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "peak_rss_bytes_sampled": 111853568,
+      "current_traced_bytes": 28,
+      "peak_traced_bytes": 2060,
+      "rss_before_bytes": 111853568
+    },
+    {
+      "mode": "x25519-mlkem-768-hybrid",
+      "operation": "encrypt_peak_tracemalloc",
+      "payload_size_bytes": 256,
+      "operations": 10000,
+      "peak_rss_bytes_sampled": 111853568,
+      "current_traced_bytes": 28,
+      "peak_traced_bytes": 8108,
+      "rss_before_bytes": 111853568
+    }
+  ]
+}

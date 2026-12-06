@@ -1,0 +1,9 @@
+Benchmark stage: comparative message sealing/opening
+Benchmark stage: primitive operations
+Benchmark stage: memory and RSS sampling
+Benchmark stage: local WebSocket relay
+Benchmark stage: SQLCipher operations
+Benchmark stage: Argon2id derivation
+Benchmark stages complete
+wrote research/results/macos-python310-0.4.0.json
+wrote research/results/macos-python310-0.4.0.manifest.json

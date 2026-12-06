@@ -8,9 +8,9 @@ Snapshot date: 6 December 2026. This document is the paper-facing source of trut
 - Local validation on Python 3.10 from the pinned `requirements.lock` plus the declared `[dev,research]` extras: 75 tests passed, strict mypy passed for `cyphra`, Ruff lint/format passed, and `pip check` reported no broken requirements.
 - Wheel and source distribution built as `cyphra-0.4.0-py3-none-any.whl` and `cyphra-0.4.0.tar.gz`; both passed `twine check`.
 - CI is configured for Linux and macOS with Python 3.10–3.13. The remote matrix has not run yet; local validation is Python 3.10 on macOS only.
-- The benchmark component smoke run exercised the four message adapters, primitives, RSS sampler, WebSocket relay, and SQLCipher path with two timed iterations. This verifies harness paths only and is not a performance result.
 - Saved final local validation output is in [`research/artifacts/pytest-python310.txt`](artifacts/pytest-python310.txt); Hypothesis generated 340 passing examples across four property tests as recorded in [`pytest-hypothesis-stats.txt`](artifacts/pytest-hypothesis-stats.txt). The misuse-study LOC, byte, and decision counts are saved in [`misuse-study-loc.txt`](artifacts/misuse-study-loc.txt).
-- The required clean-tag 10,000-operation benchmark has not yet been run. No 0.4.0 performance value is available for the paper until raw JSON and its machine manifest are generated from a clean tag.
+- One full clean-tag benchmark is complete on an Apple M5, 10-core ARM64 Mac (macOS 27.2.1, CPython 3.10.0). The run recorded 68 benchmark records, 10,000 timed operations after 100 warmups per microbenchmark, and 200 bootstrap replicates. Its manifest records clean commit `8b0ca813d7fd2bca6c0edb100271f09ff6ad6481` at tag `v0.4.0-rc.1`. Raw results, separate manifest, generated tables, SVG, compact summary, and run log are in [`research/results/`](results/).
+- The run is one machine only. A second independent Linux/ARM or x86 machine is still required before making cross-machine claims. The in-process RSS series is cumulative across benchmark modes, so it is not a valid per-mode memory comparison; treat those RSS values as process observations only.
 - The SBOM and dependency license report were generated from the Python 3.10 `[dev,research]` environment. The Cyphra package license remains `UNKNOWN`: the repository has no license file or declared license metadata. No license has been selected or inferred.
 - No formal security proof, independent cryptographic audit, multi-machine performance study, or production deployment study exists.
 
@@ -52,14 +52,22 @@ The database stores v2 keypairs, fingerprint-approved public bundles, and sealed
 
 The 75 passing local tests are implementation evidence, not a security proof or audit. The full CI matrix remains pending.
 
-### 2. Implemented but not yet measured
+### 2. Measured on one machine
 
-- 0.4.0 encryption/decryption, primitive, SQLCipher, Argon2id, RSS, and WebSocket benchmark harness. It requires a clean tagged commit, 10,000 timed operations after 100 warmups, and records the tag, commit, machine, Python, and dependency versions.
-- Baselines expose the same benchmark encrypt/decrypt call shape: X25519-only, ML-KEM-768-only, PyNaCl SealedBox + Ed25519, and Cyphra hybrid. They have distinct wire formats and cryptographic constructions; comparisons are systems measurements, not claims of equivalent security.
-- One local macOS/Python 3.10 full run and the second independent machine run are pending. Cross-machine trends must not be stated without both raw artifacts.
+The complete evidence set includes the [raw data](results/macos-python310-0.4.0.json), [manifest](results/macos-python310-0.4.0.manifest.json), [generated tables](results/macos-python310-0.4.0.md), [figure](results/macos-python310-0.4.0.svg), [compact summary](results/macos-python310-0.4.0.summary.json), and [execution log](results/macos-python310-0.4.0.log). Comparisons below use separately implemented framing and suites; they describe this workload, not equivalent security constructions or an isolated KEM cost.
+
+- For 256-byte plaintext, hybrid seal p50/p95/p99 was 159.250/165.250/178.084 µs, with a 1,774-byte wire box (6.929688× the plaintext size). Hybrid open p50/p95/p99 was 175.375/185.458/197.833 µs.
+- At 256 bytes, X25519-only seal p50 was 53.667 µs, ML-KEM-only was 52.667 µs, and PyNaCl SealedBox + Ed25519 was 501.917 µs. Their wire encodings and protocol guarantees differ from the hybrid implementation.
+- For 1 MiB plaintext, hybrid seal p50 was 1,560.500 µs and open p50 was 1,015.875 µs; serialized size was 1,050,094 bytes (1.001448× plaintext size).
+- The local WebSocket submit/receive loop measured 12,828.315 completed exchanges/s at concurrency 32, with 2,056.501 µs p50 per exchange. This is loopback behavior, not deployed network capacity.
+- SQLCipher p50 was 75.458 µs for insert, 3.917 µs for indexed point read, 816.625 µs for raw-key reopen/close, and 239.000 µs for wrong-key failure. Argon2id at 64 MiB, t=3, p=2 measured 74,480.521 µs p50 and 82,172.650 µs p95.
+
+Treat these as one-machine descriptive measurements. The benchmark reports memory observations, but its sequential modes share a process; no per-construction RSS conclusion is supported by this run.
+
+### 3. Future and not yet measured
+
+- Cross-machine replication and repeatability are pending. The current Mac data must not be generalized to other hardware or operating systems.
 - The misuse-study snippets and code-derived line counts exist, but no controlled developer study has been run. LOC is descriptive, not a security or usability metric.
-
-### 3. Proposed research extensions
 
 - Signed, expiring one-time X25519/ML-KEM prekeys with atomic consumption and replay policy.
 - A ratcheting session layer and explicit endpoint/device compromise model.

@@ -43,11 +43,13 @@ The harness uses the same benchmark call shape for Cyphra, X25519-only, ML-KEM-7
 
 Measurements include key generation, seal/open, primitive operations, wire size, sampled process RSS and Python allocation peaks, local SQLCipher insert and indexed point-read, Argon2id derivation, and an opaque WebSocket submit/receive loop. Throughput is completed local submit/receive exchanges divided by operation-phase wall time at concurrency 32; it is not a network capacity claim. SQLCipher uses 256-byte messages to bound database growth. The ML-KEM binding does not report hardware acceleration.
 
+The first full run completed from clean tag `v0.4.0-rc.1` on an Apple M5 arm64 Mac. Raw JSON, manifest, generated tables, figure, compact summary, and execution log are committed under [`results/`](results/). The recorded p50 values are descriptive of that host and workload. The RSS measurements are cumulative within one process and do not support per-mode memory comparisons.
+
 Run each benchmark only from a clean tagged commit. Preserve raw JSON and manifest, commit hash, OS, CPU, Python and dependency versions, and the generated analysis. One Mac run is not a cross-machine result. A second independent Linux or ARM run is required before discussing machine-independent trends.
 
 ### Gate 3: misuse study
 
-The checked-in study snippets use the same nominal 256-byte message task for Cyphra, PyNaCl SealedBox, and manually composed X25519/HKDF/AES-GCM. A fourth ML-KEM-only snippet deliberately demonstrates that a KEM derives a shared key but does not encrypt a message. The script prints physical LOC, nonblank LOC, byte count, and installed versions. LOC is descriptive integration surface only; it does not measure security or programmer error rate. Any user study would need a separate ethics review and protocol.
+The checked-in study snippets use the same nominal 256-byte message task for Cyphra, PyNaCl SealedBox, and manually composed X25519/HKDF/AES-GCM. A fourth ML-KEM-only snippet deliberately demonstrates that a KEM derives a shared key but does not encrypt a message. The script prints physical LOC, nonblank LOC, byte count, the explicitly enumerated security-decision count, and installed versions. LOC and decision counts are descriptive integration surface only; they do not measure security or programmer error rate. Any user study would need a separate ethics review and protocol.
 
 ## Threat-model boundary for the paper
 
@@ -57,9 +59,9 @@ The relay can observe identities used for routing, time, sizes, and public bundl
 
 | Dates (2026–27) | Work | Exit criterion |
 | --- | --- | --- |
-| 6–8 Dec | Freeze API, v2 transcript, claim boundary, and threat model | Snapshot agrees with code and vectors |
-| 9–16 Dec | Complete CI and run clean-tag macOS benchmark | Raw JSON, manifest, analysis, no hand-entered values |
-| 17–23 Dec | Run Linux/second-machine benchmark; inspect all outliers and baseline semantics | Two machine manifests and reproducible scripts |
+| 6–8 Dec | Freeze API, v2 transcript, claim boundary, threat model, and first clean-tag Mac run | Source tag, vectors, paper snapshot, and first raw result exist (completed early) |
+| 9–16 Dec | Complete CI matrix; reproduce the Mac run and inspect outliers and baseline semantics | Matrix result, repeat-run comparison, and documented deviations |
+| 17–23 Dec | Run independent Linux/second-machine benchmark; review RSS measurement design | Second machine manifest and reproducible cross-host analysis |
 | 24 Dec–4 Jan | Security review, attack matrix, measurement replication, artifact cleanup | No unsupported claim; all paper tables regenerate |
 | 5–11 Jan | Draft paper, figures, Open Science appendix, disclosure/ethics, AI-use statement | Complete manuscript with author review |
 | 12–18 Jan | Mock review and submission feasibility decision | Register only if evidence and author list are stable |

@@ -37,4 +37,4 @@ tests/test_toolkit_api.py::test_hypothesis_parser_never_raises_untyped_error:
   - Stopped because settings.max_examples=200
 
 
-75 passed in 1.94s
+75 passed in 1.96s

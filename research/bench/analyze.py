@@ -80,6 +80,13 @@ def markdown_table(data: dict[str, Any]) -> str:
                 f"{record.get('peak_rss_bytes_sampled', '—')} | "
                 f"{record['current_traced_bytes']} | {record['peak_traced_bytes']} |"
             )
+    lines.extend(
+        [
+            "",
+            "RSS is sampled in one shared process, so values include prior imports and runs. "
+            "They are descriptive process observations, not isolated per-mode comparisons.",
+        ]
+    )
     return "\n".join(lines) + "\n"
 
 
