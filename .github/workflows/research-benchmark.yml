@@ -2,21 +2,34 @@ name: Research benchmark
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to benchmark
+        required: true
+        type: string
+        default: v0.4.0
 
 permissions:
   contents: read
 
 jobs:
   benchmark:
-    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - name: Check out selected release tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ inputs.release_tag }}
           fetch-depth: 0
+
+      - name: Verify release tag and clean source
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git describe --tags --exact-match HEAD)" = "$RELEASE_TAG"
+          test -z "$(git status --porcelain)"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -30,14 +43,15 @@ jobs:
 
       - name: Run clean-tag benchmark
         run: |
-          python -m research.bench --out research/results/linux-ubuntu-24.04-x86_64-python310-0.4.0.json
-          python -m research.bench.analyze research/results/linux-ubuntu-24.04-x86_64-python310-0.4.0.json
+          output="research/results/linux-ubuntu-24.04-x86_64-python310-${RELEASE_TAG}.json"
+          python -m research.bench --out "$output"
+          python -m research.bench.analyze "$output"
 
       - name: Upload benchmark evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cyphra-benchmark-${{ github.ref_name }}
-          path: research/results/linux-ubuntu-24.04-x86_64-python310-0.4.0.*
+          name: cyphra-benchmark-${{ inputs.release_tag }}
+          path: research/results/linux-ubuntu-24.04-x86_64-python310-${{ inputs.release_tag }}.*
           if-no-files-found: warn
           retention-days: 90
