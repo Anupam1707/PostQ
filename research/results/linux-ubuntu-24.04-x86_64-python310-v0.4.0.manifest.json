@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "manifest": {
+    "git_commit_hash": "88e4bddca8d3c2655d1790221d6360be90f147bf",
+    "git_describe": "v0.4.0",
+    "git_tags_at_head": [
+      "v0.4.0"
+    ],
+    "working_tree_dirty_at_start": false,
+    "generated_at_utc": "2026-12-06T19:24:14.137855+00:00",
+    "python": "3.10.22 (main, Oct  1 2026, 14:30:20) [GCC 13.3.0]",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "cpu_count": 2,
+    "packages": {
+      "cyphra": "0.4.0",
+      "argon2-cffi": "25.1.0",
+      "certifi": "2026.11.20",
+      "cryptography": "51.0.1",
+      "pqcrypto": "1.0.0",
+      "sqlcipher3": "0.6.5",
+      "websockets": "16.1.1",
+      "hypothesis": null,
+      "PyNaCl": "1.6.2",
+      "psutil": "7.2.2"
+    },
+    "mlkem_backend": "pqcrypto.kem.ml_kem_768 (binding does not expose hardware-acceleration status)",
+    "random_seed_policy": "os.urandom for cryptographic inputs; fixed seed only for bootstrap resampling",
+    "memory_measurement": "process RSS sampled every 100 operations; Python tracemalloc peak is recorded separately"
+  },
+  "config": {
+    "sizes_bytes": [
+      1,
+      256,
+      4096,
+      65536,
+      1048576
+    ],
+    "operations_per_microbenchmark": 10000,
+    "warmup_operations": 100,
+    "bootstrap_replicates": 200,
+    "bootstrap_resample_size": 1024,
+    "bootstrap_confidence": 0.95,
+    "timing_clock": "time.perf_counter_ns"
+  }
+}

@@ -43,11 +43,11 @@ The harness uses the same benchmark call shape for Cyphra, X25519-only, ML-KEM-7
 
 Measurements include key generation, seal/open, primitive operations, wire size, sampled process RSS and Python allocation peaks, local SQLCipher insert and indexed point-read, Argon2id derivation, and an opaque WebSocket submit/receive loop. Throughput is completed local submit/receive exchanges divided by operation-phase wall time at concurrency 32; it is not a network capacity claim. SQLCipher uses 256-byte messages to bound database growth. The ML-KEM binding does not report hardware acceleration.
 
-The first full run completed from clean tag `v0.4.0-rc.1` on an Apple M5 arm64 Mac. Raw JSON, manifest, generated tables, figure, compact summary, and execution log are committed under [`results/`](results/). The recorded p50 values are descriptive of that host and workload. The RSS measurements are cumulative within one process and do not support per-mode memory comparisons.
+The first full run completed from clean tag `v0.4.0-rc.1` on an Apple M5 arm64 Mac. A second full run completed on a GitHub-hosted Ubuntu 24.04 x86-64 VM (AMD EPYC 9V74, 2 visible vCPUs, CPython 3.10.22), checking out exact clean release tag `v0.4.0` at commit `88e4bddca8d3c2655d1790221d6360be90f147bf`. Raw JSON, manifests, generated tables, figures, and the Mac compact summary are committed under [`results/`](results/). The measurements use the same 68-record workload and settings; both runs are single observations with cumulative per-process RSS.
 
-Run each benchmark only from a clean tagged commit. Preserve raw JSON and manifest, commit hash, OS, CPU, Python and dependency versions, and the generated analysis. One Mac run is not a cross-machine result. A second independent Linux or ARM run is required before discussing machine-independent trends.
+Run each benchmark only from a clean tagged commit. Preserve raw JSON and manifest, commit hash, OS, CPU, Python and dependency versions, and generated analysis. The two current results support descriptive comparisons between these recorded hosts only. They do not support pooled confidence intervals, hardware-normalized performance claims, or machine-independent trends; repeat each host and add physical hardware before making broader claims.
 
-The Ubuntu 24.04 x86-64 workflow at [`.github/workflows/research-benchmark.yml`](../.github/workflows/research-benchmark.yml) has been dispatched from `main` with `release_tag=v0.4.0`. It checks out that tag and uploads raw measurements and analysis as a workflow artifact. Integrate the run only after checking the manifest, clean tag, hardware/runtime metadata, and generated analysis. An Actions-hosted VM is an independent OS/architecture environment, but its virtualized CPU is not a controlled physical-machine comparison.
+The Ubuntu 24.04 x86-64 workflow at [`.github/workflows/research-benchmark.yml`](../.github/workflows/research-benchmark.yml) [completed successfully](https://github.com/Anupam1707/PostQ/actions/runs/47691187674) with `release_tag=v0.4.0`. The manifest confirms the exact release commit and a clean tree; the archived raw measurements, manifest, and analysis are now checked into `research/results/`. This Actions-hosted VM adds an independent OS/architecture environment, but its virtualized CPU is not a controlled physical-machine comparison.
 
 ### Gate 3: misuse study
 
@@ -63,7 +63,7 @@ The relay can observe identities used for routing, time, sizes, and public bundl
 | --- | --- | --- |
 | 6–8 Dec | Freeze API, v2 transcript, claim boundary, threat model, and first clean-tag Mac run | Source tag, vectors, paper snapshot, and first raw result exist (completed early) |
 | 9–16 Dec | Complete CI matrix; reproduce the Mac run and inspect outliers and baseline semantics | Matrix result, repeat-run comparison, and documented deviations |
-| 17–23 Dec | Run independent Linux/second-machine benchmark; review RSS measurement design | Second machine manifest and reproducible cross-host analysis |
+| 17–23 Dec | Analyze cross-host variation, review RSS design, and plan within-host repeats or physical Linux measurements | Explicit per-host uncertainty and a decision on further replication |
 | 24 Dec–4 Jan | Security review, attack matrix, measurement replication, artifact cleanup | No unsupported claim; all paper tables regenerate |
 | 5–11 Jan | Draft paper, figures, Open Science appendix, disclosure/ethics, AI-use statement | Complete manuscript with author review |
 | 12–18 Jan | Mock review and submission feasibility decision | Register only if evidence and author list are stable |

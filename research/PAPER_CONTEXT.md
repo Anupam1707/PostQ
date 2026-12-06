@@ -13,12 +13,14 @@ Snapshot date: 7 December 2026. This document is the paper-facing source of trut
 - Packaging preflight for current main: built 0.4.1 sdist and wheel in an isolated build environment, confirmed both contain the license, and passed `twine check`. These artifacts remain local and were not uploaded.
 - CI is configured for Linux and macOS with Python 3.10–3.13. The remote matrix has not run yet; local validation is Python 3.10 on macOS only.
 - Saved final local validation output is in [`research/artifacts/pytest-python310.txt`](artifacts/pytest-python310.txt); Hypothesis generated 340 passing examples across four property tests as recorded in [`pytest-hypothesis-stats.txt`](artifacts/pytest-hypothesis-stats.txt). The misuse-study LOC, byte, and decision counts are saved in [`misuse-study-loc.txt`](artifacts/misuse-study-loc.txt).
-- One full clean-tag benchmark is complete on an Apple M5, 10-core ARM64 Mac (macOS 27.2.1, CPython 3.10.0). The run recorded 68 benchmark records, 10,000 timed operations after 100 warmups per microbenchmark, and 200 bootstrap replicates. Its manifest records clean commit `8b0ca813d7fd2bca6c0edb100271f09ff6ad6481` at tag `v0.4.0-rc.1`. Raw results, separate manifest, generated tables, SVG, compact summary, and run log are in [`research/results/`](results/).
+- Two full clean-tag benchmark runs are now available. The Mac run used an Apple M5, 10-core ARM64 Mac (macOS 27.2.1, CPython 3.10.0) and recorded 68 benchmark records, 10,000 timed operations after 100 warmups per microbenchmark, and 200 bootstrap replicates. Its manifest records clean commit `8b0ca813d7fd2bca6c0edb100271f09ff6ad6481` at tag `v0.4.0-rc.1`.
 - The benchmark commit differs from the final `v0.4.0` tag commit (`88e4bddca8d3c2655d1790221d6360be90f147bf`), but the release diff is empty for `cyphra/`, `pyproject.toml`, `requirements.lock`, `tests/`, `research/bench/__main__.py`, and `research/bench/baselines.py`. The analyzer gained only an RSS interpretation note after the run. The published source and measured benchmark runner/baselines therefore match; a release-tag rerun is unnecessary.
-- The run is one machine only. A second independent Linux/ARM or x86 machine is still required before making cross-machine claims. The in-process RSS series is cumulative across benchmark modes, so it is not a valid per-mode memory comparison; treat those RSS values as process observations only.
-- A manual GitHub Actions benchmark workflow is at [`.github/workflows/research-benchmark.yml`](../.github/workflows/research-benchmark.yml). It checks out the clean `v0.4.0` tag on an Ubuntu 24.04 x86-64 hosted runner and archives raw JSON and analysis. The second-machine run is in progress; do not cite results until its artifact is downloaded and inspected.
-- Apache-2.0 has been selected for the repository. The main-branch package metadata now uses the PEP 639 SPDX expression and includes `LICENSE`; setuptools is raised to 77 or newer to support that metadata. The previous dependency-license inventory remains a historical snapshot of the 0.4.0 environment, where the package was reported as `UNKNOWN`.
-- No formal security proof, independent cryptographic audit, multi-machine performance study, or production deployment study exists.
+- The second run used a GitHub-hosted `ubuntu-24.04` x86-64 VM (reported platform `Linux-7.0.0-1020-azure`, AMD EPYC 9V74, 2 visible vCPUs, CPython 3.10.22). It recorded 68 benchmark records with the same payload sizes, operation counts, warmups, bootstrap count, and confidence level as the Mac run. Its manifest verifies a clean checkout of exact release tag `v0.4.0` at commit `88e4bddca8d3c2655d1790221d6360be90f147bf`. Raw data, manifest, generated tables, and SVG are committed under [`research/results/`](results/) with the `linux-ubuntu-24.04-x86_64-python310-v0.4.0` filename prefix. All installed benchmark dependency versions match the Mac run; Hypothesis was not installed on this benchmark-only runner and is not used by the harness.
+- On the Ubuntu VM, hybrid seal of 256-byte plaintext measured p50 403.995 µs (bootstrap 95% CI 402.482–405.358 µs), and open measured p50 477.410 µs (476.593–478.127 µs). For 1 MiB, seal p50 was 3,158.449 µs (3,156.762–3,160.328 µs); open p50 was 3,689.295 µs, with a notably wider interval of 3,135.211–3,729.870 µs. The opaque loopback WebSocket exchange measured 5,973.223 exchanges/s and p50 4,438.502 µs (4,407.640–4,469.392 µs). Argon2id at 64 MiB, t=3, p=2 measured p50 89,526.865 µs (89,348.612–89,748.148 µs).
+- These are two single-run, host-specific descriptions (one Mac and one hosted Linux VM), not a hardware-controlled cross-machine study. Do not pool their confidence intervals or claim machine-independent performance. RSS is cumulative across benchmark modes within each process, so those values remain process observations rather than per-mode memory comparisons.
+- The manual GitHub Actions workflow at [`.github/workflows/research-benchmark.yml`](../.github/workflows/research-benchmark.yml) completed successfully and its release-tag artifact is checked into [`research/results/`](results/).
+- Apache-2.0 has been selected for the repository. The main-branch package metadata now uses the PEP 639 SPDX expression and includes `LICENSE`; setuptools is raised to 77 or newer to support that metadata. The checked-in SBOM and dependency-license inventory remain historical snapshots of the 0.4.0 environment; that inventory reports `UNKNOWN` for the package. The isolated 0.4.1 build preflight confirms the new wheel metadata and bundled license.
+- No formal security proof, independent cryptographic audit, repeated cross-host performance study, or production deployment study exists.
 
 ## What is shipped
 
@@ -58,7 +60,7 @@ The database stores v2 keypairs, fingerprint-approved public bundles, and sealed
 
 The 75 passing local tests are implementation evidence, not a security proof or audit. The full CI matrix remains pending.
 
-### 2. Measured on one machine
+### 2. Measured on two hosts
 
 The complete evidence set includes the [raw data](results/macos-python310-0.4.0.json), [manifest](results/macos-python310-0.4.0.manifest.json), [generated tables](results/macos-python310-0.4.0.md), [figure](results/macos-python310-0.4.0.svg), [compact summary](results/macos-python310-0.4.0.summary.json), and [execution log](results/macos-python310-0.4.0.log). Comparisons below use separately implemented framing and suites; they describe this workload, not equivalent security constructions or an isolated KEM cost.
 
@@ -68,17 +70,19 @@ The complete evidence set includes the [raw data](results/macos-python310-0.4.0.
 - The local WebSocket submit/receive loop measured 12,828.315 completed exchanges/s at concurrency 32, with 2,056.501 µs p50 per exchange. This is loopback behavior, not deployed network capacity.
 - SQLCipher p50 was 75.458 µs for insert, 3.917 µs for indexed point read, 816.625 µs for raw-key reopen/close, and 239.000 µs for wrong-key failure. Argon2id at 64 MiB, t=3, p=2 measured 74,480.521 µs p50 and 82,172.650 µs p95.
 
-Treat these as one-machine descriptive measurements. The benchmark reports memory observations, but its sequential modes share a process; no per-construction RSS conclusion is supported by this run.
+The Mac measurements above are descriptive of that host and workload. The benchmark reports memory observations, but its sequential modes share a process; no per-construction RSS conclusion is supported by that run.
+
+The second run is on the Ubuntu 24.04 x86-64 hosted VM described above. Its generated [raw data](results/linux-ubuntu-24.04-x86_64-python310-v0.4.0.json), [manifest](results/linux-ubuntu-24.04-x86_64-python310-v0.4.0.manifest.json), [tables including p50 bootstrap intervals](results/linux-ubuntu-24.04-x86_64-python310-v0.4.0.md), and [figure](results/linux-ubuntu-24.04-x86_64-python310-v0.4.0.svg) preserve the full result. For comparison, the 256-byte hybrid seal/open p50 values were 403.995/477.410 µs on the Ubuntu VM and 159.250/175.375 µs on the Mac. The hosts differ in architecture, runtime build, CPU allocation, and virtualization; these two observations do not establish a universal speed ratio. Each run's RSS samples are cumulative within that run.
 
 ### 3. Future and not yet measured
 
-- Cross-machine replication and repeatability are pending. The current Mac data must not be generalized to other hardware or operating systems.
+- Repeated runs on each host, physical Linux hardware, and additional CPU/OS combinations remain unmeasured. The two existing runs must not be generalized beyond their recorded environments.
 - The misuse-study snippets and code-derived line counts exist, but no controlled developer study has been run. LOC is descriptive, not a security or usability metric.
 
 - Signed, expiring one-time X25519/ML-KEM prekeys with atomic consumption and replay policy.
 - A ratcheting session layer and explicit endpoint/device compromise model.
 - Post-quantum or hybrid identity authentication using ML-DSA, with independent review before changing the default.
-- Multi-machine benchmark replication, an ARM device run, side-channel review, and external protocol/implementation audit.
+- Repeated multi-host benchmark replication, an ARM device run, side-channel review, and external protocol/implementation audit.
 - A controlled misuse/usability study only after study design and applicable ethics review.
 
 ### 4. Explicitly out of scope for 0.4.0
