@@ -47,6 +47,8 @@ The first full run completed from clean tag `v0.4.0-rc.1` on an Apple M5 arm64 M
 
 Run each benchmark only from a clean tagged commit. Preserve raw JSON and manifest, commit hash, OS, CPU, Python and dependency versions, and the generated analysis. One Mac run is not a cross-machine result. A second independent Linux or ARM run is required before discussing machine-independent trends.
 
+The Ubuntu 24.04 x86-64 dispatch workflow is prepared at [`.github/workflows/research-benchmark.yml`](../.github/workflows/research-benchmark.yml). After GitHub access is connected and the release tag is available remotely, dispatch it using `v0.4.0`; the run will upload the raw measurements and analysis as a workflow artifact.
+
 ### Gate 3: misuse study
 
 The checked-in study snippets use the same nominal 256-byte message task for Cyphra, PyNaCl SealedBox, and manually composed X25519/HKDF/AES-GCM. A fourth ML-KEM-only snippet deliberately demonstrates that a KEM derives a shared key but does not encrypt a message. The script prints physical LOC, nonblank LOC, byte count, the explicitly enumerated security-decision count, and installed versions. LOC and decision counts are descriptive integration surface only; they do not measure security or programmer error rate. Any user study would need a separate ethics review and protocol.
