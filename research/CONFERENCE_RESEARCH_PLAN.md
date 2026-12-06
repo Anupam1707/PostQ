@@ -1,6 +1,6 @@
 # Conference research plan: Cyphra SDK
 
-Status checked 6 December 2026. The paper-facing implementation/evidence snapshot is [`PAPER_CONTEXT.md`](PAPER_CONTEXT.md). Update it whenever code or measurements change.
+Status checked 7 December 2026. The paper-facing implementation/evidence snapshot is [`PAPER_CONTEXT.md`](PAPER_CONTEXT.md). Update it whenever code or measurements change.
 
 ## Paper scope
 
@@ -20,7 +20,7 @@ The main contribution must be stated in terms of what the released artifact and 
 
 ## Venue and timing
 
-As checked on 6 December 2026, the most plausible near-term main-conference target is **USENIX Security '27 Cycle 2**: mandatory registration is 19 January 2027 and paper submission is 26 January 2027. The CFP calls for completed, scientifically sound papers, allows 13 pages of body text, and requires an Open Science appendix. It also requires authors to disclose material use of generative AI in the submission form. The remaining schedule is tight; submit only if the results and limitations survive internal review. [Official CFP](https://www.usenix.org/conference/usenixsecurity27/call-for-papers)
+As checked on 7 December 2026, the most plausible near-term main-conference target is **USENIX Security '27 Cycle 2**: mandatory registration is 19 January 2027 and paper submission is 26 January 2027. The CFP calls for completed, scientifically sound papers, allows 13 pages of body text, requires an Open Science appendix, requires the LaTeX template, and requires an AI-use statement in HotCRP. Double-blind review requires anonymous artifact links without identifying metadata; the public repository must not be linked directly in a blinded submission. The remaining schedule is tight; submit only if the results and limitations survive internal review. [Official CFP](https://www.usenix.org/conference/usenixsecurity27/call-for-papers)
 
 **NDSS 2027** is closed to new papers: its fall-cycle paper deadline was 19 August 2026 and author notification was 2 December. The 5 January 2027 major-revision date applies only to submissions already invited to revise. Artifact and poster calls remain separate opportunities; check their current instructions before choosing them. [Official NDSS call](https://www.ndss-symposium.org/ndss2027/submissions/call-for-papers/), [submissions page](https://www.ndss-symposium.org/ndss2027/submissions/)
 
@@ -47,7 +47,7 @@ The first full run completed from clean tag `v0.4.0-rc.1` on an Apple M5 arm64 M
 
 Run each benchmark only from a clean tagged commit. Preserve raw JSON and manifest, commit hash, OS, CPU, Python and dependency versions, and the generated analysis. One Mac run is not a cross-machine result. A second independent Linux or ARM run is required before discussing machine-independent trends.
 
-The Ubuntu 24.04 x86-64 dispatch workflow is prepared at [`.github/workflows/research-benchmark.yml`](../.github/workflows/research-benchmark.yml). Dispatch it from `main` with `release_tag=v0.4.0`; the run checks out that tag and uploads the raw measurements and analysis as a workflow artifact.
+The Ubuntu 24.04 x86-64 workflow at [`.github/workflows/research-benchmark.yml`](../.github/workflows/research-benchmark.yml) has been dispatched from `main` with `release_tag=v0.4.0`. It checks out that tag and uploads raw measurements and analysis as a workflow artifact. Integrate the run only after checking the manifest, clean tag, hardware/runtime metadata, and generated analysis. An Actions-hosted VM is an independent OS/architecture environment, but its virtualized CPU is not a controlled physical-machine comparison.
 
 ### Gate 3: misuse study
 
